@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Κυνήγι στον Λαβύρινθο</title>
+<meta name="claude:search" content="Ρετρό arcade παιχνίδι στα ελληνικά: μαζεύεις κουκκίδες μέσα σε λαβύρινθο και ξεφεύγεις από τερατάκια με κέρατα.">
+<style>
+:root{--bg0:#0c0a20;--bg1:#43278f;--bg2:#0f5a63;--a:#7df5c0;--b:#7db4ff}
+/* ---------- shared look ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{height:100%;background:var(--bg0)}
+body{
+  margin:0;height:100vh;height:100dvh;min-height:480px;padding:8px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:#f3f5ff;color-scheme:dark;text-align:center;overscroll-behavior:none;
+  font:15px/1.35 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  background:
+    radial-gradient(70vmax 50vmax at 12% -8%,var(--bg1),transparent 65%),
+    radial-gradient(60vmax 50vmax at 100% 100%,var(--bg2),transparent 65%),
+    var(--bg0);
+}
+header{width:min(100%,820px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{
+  margin:0;font-size:clamp(19px,3.2vh,30px);line-height:1.2;font-weight:900;letter-spacing:.5px;text-align:left;
+  background:linear-gradient(95deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.tools{display:flex;gap:6px}
+button{
+  font:inherit;font-weight:700;color:inherit;cursor:pointer;touch-action:manipulation;
+  padding:7px 14px;border-radius:12px;border:1px solid #ffffff24;
+  background:linear-gradient(#ffffff24,#ffffff0f);box-shadow:0 2px 0 #0006,inset 0 1px 0 #ffffff26;
+  transition:transform .08s,filter .15s,background .15s;
+}
+button:active{transform:translateY(2px);box-shadow:0 0 0 #0006}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.18)}}
+.icon{width:38px;height:36px;padding:0;display:grid;place-items:center}
+.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{
+  font-size:18px;padding:11px 26px;border-radius:16px;border:0;color:#10131f;
+  background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 4px 0 #0007,0 8px 26px #0008,inset 0 2px 0 #ffffff80;
+}
+.row{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap}
+/* a group of buttons where one is chosen */
+.seg{display:flex;gap:3px;padding:3px;border-radius:14px;background:#0005;border:1px solid #ffffff1c}
+.seg button{border:0;box-shadow:none;background:none;padding:6px 12px;border-radius:11px;color:#dfe4ffcc}
+.seg button[aria-pressed=true],button.on[aria-pressed=true]{
+  color:#10131f;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 2px 10px #0006,inset 0 1px 0 #ffffff80;
+}
+.stats{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.stat{
+  display:flex;align-items:baseline;gap:7px;padding:4px 12px;border-radius:12px;
+  background:#0005;border:1px solid #ffffff1c;font-size:13px;color:#dfe4ffcc;
+}
+.stat b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
+.stat .hearts{color:#ff6b86;letter-spacing:1px}
+.hearts i{font-style:normal;color:#ffffff2e}
+#msg{margin:0;min-height:22px;font-weight:700}
+.bump{animation:bump .3s}
+@keyframes bump{40%{transform:scale(1.22)}}
+/* the stage takes whatever height is left, so nothing scrolls */
+.stage{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
+@media (max-width:600px){
+  body{gap:6px;padding:6px 8px;font-size:14px}
+  .seg button{padding:5px 9px}
+  .stat{padding:3px 9px;font-size:12px}.stat b{font-size:15px}
+  .icon{width:36px;height:32px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- canvas games: framed board with a panel on top ---------- */
+.frame{
+  position:relative;width:min(100cqw,calc(100cqh*var(--w)/var(--h)));aspect-ratio:var(--w)/var(--h);
+  border-radius:18px;overflow:hidden;touch-action:none;
+  box-shadow:0 0 0 2px #ffffff30,0 14px 50px #000a,0 0 60px color-mix(in srgb,var(--a) 28%,transparent);
+}
+.stage{padding:3px}
+.frame canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{
+  position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;
+  background:radial-gradient(#0a0d1ccc,#0a0d1c77);animation:fade .25s;
+}
+.panel-box{display:grid;gap:12px;justify-items:center;padding:16px;max-width:92%}
+.panel-box strong{font-size:clamp(23px,5vh,36px);line-height:1.15;font-weight:900;text-shadow:0 3px 14px #000c}
+.panel-box #msg{font-size:16px;white-space:pre-line;text-shadow:0 2px 6px #000}
+@keyframes fade{from{opacity:0}}
+#pad button{min-width:64px;height:44px;font-size:20px;border-radius:14px}
+#help{margin:0;font-size:13px;color:#dfe4ffcc}
+.panel-box{pointer-events:none}
+/* phone: same layout as before, maze first and the four buttons in a row under it */
+.stage{flex:none;container-type:normal}
+.frame{width:max(220px,min(94vw,calc(100vh - 300px),480px))}
+body{justify-content:center}
+/* mouse and keyboard: no touch buttons needed, so the maze takes the height */
+@media (hover:hover) and (pointer:fine){
+  #pad,#help{display:none}
+  .stage{flex:1;container-type:size}
+  .frame{width:min(100cqw,100cqh)}
+}
+</style>
+</head>
+<body>
+<header><h1>Κυνήγι στον Λαβύρινθο</h1><div class="tools"><button id="snd" class="icon"></button></div></header>
+<div class="stats"><span class="stat">Σκορ <b id="score">0</b></span><span class="stat">Ρεκόρ <b id="best">0</b></span><span class="stat">Πίστα <b id="level">1</b></span><span class="stat"><b id="lives" class="hearts" role="img"></b></span></div>
+<main class="stage"><div class="frame" style="--w:1;--h:1">
+  <canvas id="cv" data-w="450" data-h="450" role="img" aria-label="Λαβύρινθος"></canvas>
+  <div id="panel" class="panel"><div class="panel-box"><strong id="ptitle"></strong><p id="msg" role="status"></p></div></div>
+</div></main>
+<div class="row"><button id="go" class="big" style="padding:8px 26px" data-outside="1"></button></div>
+<div class="row" id="pad"><button data-d="-1,0" aria-label="Αριστερά">◀</button><button data-d="0,-1" aria-label="Πάνω">▲</button><button data-d="0,1" aria-label="Κάτω">▼</button><button data-d="1,0" aria-label="Δεξιά">▶</button></div>
+<p id="help">Μάζεψε όλες τις κουκκίδες. Με τα αστέρια πιάνεις εσύ τα τερατάκια.</p>
+<script>
+/* ---------- shared helpers ---------- */
+const $ = id => document.getElementById(id);
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pick = list => list[Math.random() * list.length | 0];
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+
+/* sounds are made on the spot, there are no audio files; one switch for all the games */
+let soundOn = load('hub-sound', true), audio = null;
+function getAudio() {
+  if (!soundOn || navigator.userActivation?.hasBeenActive === false) return null;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  } catch { return null; }
+}
+function tone(freq, length = .1, { type = 'triangle', volume = .09, to = freq, wait = 0 } = {}) {
+  const a = getAudio();
+  if (!a) return;
+  const t = a.currentTime + wait, osc = a.createOscillator(), gain = a.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + length);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(.0001, t + length);
+  osc.connect(gain).connect(a.destination);
+  osc.start(t);
+  osc.stop(t + length);
+}
+function boom(length = .35, volume = .16) {
+  const a = getAudio();
+  if (!a) return;
+  const size = a.sampleRate * length | 0, buffer = a.createBuffer(1, size, a.sampleRate), data = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size) ** 2;
+  const src = a.createBufferSource(), low = a.createBiquadFilter(), gain = a.createGain();
+  src.buffer = buffer;
+  low.type = 'lowpass';
+  low.frequency.value = 900;
+  gain.gain.value = volume;
+  src.connect(low).connect(gain).connect(a.destination);
+  src.start();
+}
+const tune = (notes, gap = .1) => notes.forEach((f, i) => tone(f, .2, { wait: i * gap }));
+const winTune = () => tune([523, 659, 784, 1047]);
+const loseTune = () => tune([392, 330, 262], .16);
+
+function drawSoundButton() {
+  $('snd').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' +
+    (soundOn ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>') + '</svg>';
+  $('snd').title = soundOn ? 'Κλείσιμο ήχου' : 'Άνοιγμα ήχου';
+  $('snd').setAttribute('aria-label', $('snd').title);
+}
+$('snd').onclick = e => { soundOn = !soundOn; save('hub-sound', soundOn); drawSoundButton(); tone(660, .12); if (e.detail) $('snd').blur(); };
+drawSoundButton();
+
+/* restart a one-shot CSS animation class */
+function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+function setText(id, value) {
+  const el = $(id), text = String(value);
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/* confetti on a temporary canvas above the page */
+function confetti(count = 130) {
+  if (calm) return;
+  const sheet = document.createElement('canvas'), c = sheet.getContext('2d'), w = sheet.width = innerWidth, h = sheet.height = innerHeight;
+  sheet.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9';
+  document.body.appendChild(sheet);
+  const bits = Array.from({ length: count }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    return { x: w / 2 - side * w * .5, y: h * .75, vx: side * (.25 + Math.random()) * w * .75, vy: -(.5 + Math.random()) * h * .95,
+      a: Math.random() * 6, spin: Math.random() * 12 - 6, s: 6 + Math.random() * 7, color: `hsl(${Math.random() * 360} 92% 64%)` };
+  });
+  let last = performance.now(), age = 0;
+  (function frame(now) {
+    const dt = Math.min(.04, Math.max(0, now - last) / 1000);
+    last = now;
+    age += dt;
+    c.clearRect(0, 0, w, h);
+    for (const b of bits) {
+      b.vx *= 1 - 1.3 * dt;
+      b.vy += h * 1.1 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.a += b.spin * dt;
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(b.a);
+      c.scale(1, Math.cos(b.a * 2));
+      c.fillStyle = b.color;
+      c.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66);
+      c.restore();
+    }
+    if (age < 3.2) requestAnimationFrame(frame); else sheet.remove();
+  })(last);
+}
+</script>
+<script>
+/* ---------- shared engine for the canvas games ---------- */
+const cv = $('cv'), g = cv.getContext('2d'), W = +cv.dataset.w, H = +cv.dataset.h;
+let S, run = false, frameId = 0, lastTime = 0;
+
+/* sharp on every screen: the canvas has as many pixels as it really covers */
+new ResizeObserver(() => {
+  const k = Math.min(3, devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(cv.clientWidth * k));
+  cv.height = Math.max(1, Math.round(cv.clientHeight * k));
+  g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  if (S) draw();
+}).observe(cv);
+
+/* paint something once and reuse the picture */
+function sprite(w, h, paint, scale = 3) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = w * scale;
+  c.height = h * scale;
+  x.scale(scale, scale);
+  paint(x);
+  c.w = w;
+  c.h = h;
+  return c;
+}
+const stamp = (s, x, y, k = 1) => g.drawImage(s, x - s.w * k / 2, y - s.h * k / 2, s.w * k, s.h * k);
+const glows = {};
+/* a soft light; color is always #rrggbb */
+function glow(x, y, r, color, alpha = 1) {
+  glows[color] ??= sprite(64, 64, c => {
+    const f = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    f.addColorStop(0, color);
+    f.addColorStop(.35, color + '60');
+    f.addColorStop(1, color + '00');
+    c.fillStyle = f;
+    c.fillRect(0, 0, 64, 64);
+  }, 1);
+  const before = g.globalAlpha;
+  g.globalAlpha = before * alpha;
+  g.drawImage(glows[color], x - r, y - r, r * 2, r * 2);
+  g.globalAlpha = before;
+}
+function rounded(c, x, y, w, h, r, fill) { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function circle(c, x, y, r, fill) { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+
+/* sparks, rising numbers, banners and shake */
+let sparks = [], labels = [], banner = null, shake = 0;
+function burst(x, y, color, count = 14, speed = 170) {
+  if (calm) return;
+  for (let i = 0; i < count && sparks.length < 320; i++) {
+    const a = Math.random() * 7, v = speed * (.3 + Math.random());
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.5 + Math.random() * 3.5, age: 0, life: .35 + Math.random() * .45, color });
+  }
+}
+const label = (x, y, text, color = '#fff') => labels.push({ x, y, text, color, age: 0 });
+const announce = (text, sub = '') => { banner = { text, sub, age: 0 }; };
+const quake = power => { if (!calm) shake = Math.max(shake, power); };
+function updateFx(dt) {
+  for (const p of sparks) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 2.2 * dt; p.vy = p.vy * (1 - 2.2 * dt) + 160 * dt; }
+  sparks = sparks.filter(p => p.age < p.life);
+  for (const l of labels) { l.age += dt; l.y -= 38 * dt; }
+  labels = labels.filter(l => l.age < .9);
+  if (banner && (banner.age += dt) > 1.5) banner = null;
+  shake = Math.max(0, shake - dt * 26);
+}
+function drawFx() {
+  for (const p of sparks) { const k = 1 - p.age / p.life; g.globalAlpha = k; circle(g, p.x, p.y, p.r * (.4 + k * .6), p.color); }
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.font = `900 ${W / 25}px system-ui,sans-serif`;
+  for (const l of labels) {
+    g.globalAlpha = Math.min(1, (.9 - l.age) * 3);
+    g.strokeStyle = '#000a'; g.lineWidth = 5; g.strokeText(l.text, l.x, l.y);
+    g.fillStyle = l.color; g.fillText(l.text, l.x, l.y);
+  }
+  if (banner) {
+    const k = calm ? 1 : Math.min(1, banner.age * 5);
+    g.globalAlpha = Math.max(0, Math.min(1, (1.5 - banner.age) * 4) * k);
+    g.strokeStyle = '#000b'; g.fillStyle = '#fff'; g.lineWidth = 9;
+    g.font = `900 ${W / 12 * (1.5 - k * .5)}px system-ui,sans-serif`;
+    g.strokeText(banner.text, W / 2, H * .47); g.fillText(banner.text, W / 2, H * .47);
+    g.font = `700 ${W / 25}px system-ui,sans-serif`; g.lineWidth = 6;
+    g.strokeText(banner.sub, W / 2, H * .53); g.fillText(banner.sub, W / 2, H * .53);
+  }
+  g.globalAlpha = 1;
+}
+function shaken(paint) {
+  g.save();
+  if (shake) g.translate((Math.random() - .5) * shake * 2, (Math.random() - .5) * shake * 2);
+  paint();
+  g.restore();
+}
+
+/* one loop: it keeps going after the end of a game until the sparks are gone, then rests */
+function loop(now) {
+  frameId = 0;
+  const dt = lastTime ? Math.max(0, Math.min(.034, (now - lastTime) / 1000)) : 0;
+  lastTime = now;
+  if (run) update(dt);
+  updateFx(dt);
+  draw();
+  if (run || sparks.length || labels.length || shake) wake(); else lastTime = 0;
+}
+function wake() { if (!frameId) frameId = requestAnimationFrame(loop); }
+
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12" stroke-width="4"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+function drawPauseButton() {
+  if (!$('pause')) return;
+  $('pause').innerHTML = run ? PAUSE : PLAY;
+  $('pause').setAttribute('aria-label', run ? 'Παύση' : 'Παίξε');
+}
+function showPanel(title, text, action) {
+  run = false;
+  $('ptitle').textContent = title;
+  $('msg').textContent = text;
+  $('go').textContent = action;
+  $('panel').hidden = false;
+  drawPauseButton();
+}
+function play() {
+  if (run) return;
+  if (S.over) reset();
+  run = true;
+  lastTime = 0;
+  $('panel').hidden = true;
+  if ($('go').dataset.outside) $('go').textContent = 'Παύση';
+  drawPauseButton();
+  wake();
+}
+function pause() { if (run) showPanel('Παύση', '', '▶ Συνέχεια'); }
+const toggle = () => run ? pause() : play();
+/* keep the best score and end the game; slot is for games with one record per speed */
+function finish(title, bestKey, slot) {
+  S.over = true;
+  const saved = load(bestKey, slot == null ? 0 : [0, 0, 0]), old = (slot == null ? saved : saved[slot]) || 0, record = S.score > old;
+  if (record) {
+    if (slot == null) save(bestKey, S.score); else { saved[slot] = S.score; save(bestKey, saved); }
+    confetti();
+  }
+  showPanel(title, `Σκορ ${S.score}` + (record ? '\n🏆 Νέο ρεκόρ!' : `\nΡεκόρ ${old}`), '↻ Ξανά');
+  wake();
+}
+function hearts(n, max = 3) {
+  const el = $('lives');
+  if (el.dataset.n === String(n)) return;
+  el.dataset.n = n;
+  el.innerHTML = '♥'.repeat(n) + `<i>${'♥'.repeat(Math.max(0, max - n))}</i>`;
+  el.setAttribute('aria-label', 'Ζωές: ' + n);
+}
+
+$('go').onclick = e => { e.stopPropagation(); e.currentTarget.blur(); toggle(); };
+$('panel').onclick = play;
+if ($('pause')) $('pause').onclick = e => { e.currentTarget.blur(); toggle(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.target.tagName === 'BUTTON') return;
+  if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'Space' && !globalThis.ownSpace)) { e.preventDefault(); toggle(); }
+  else if (!run && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); play(); }
+});
+</script>
+<script>
+/* ---------- mazes: # wall, . dot, * star; a gap in the side wall leads to the other side ---------- */
+const MAZES = [
+  ['###############', '#*.....#.....*#', '#.##.#.#.#.##.#', '#.............#', '#.##.##.##.##.#', '#....#...#....#', '####.#.#.#.####', '.......#.......', '####.#.#.#.####', '#....#...#....#', '#.##.##.##.##.#', '#.............#', '#.##.#.#.#.##.#', '#*.....#.....*#', '###############'],
+  ['###############', '#......#......#', '#*####.#.####*#', '#.............#', '#.##.#.#.#.##.#', '#....#...#....#', '#.##.##.##.##.#', '...#.......#...', '##.#.#####.#.##', '#......#......#', '#.####.#.####.#', '#.............#', '#*##.#####.##*#', '#.............#', '###############'],
+  ['###############', '#*...........*#', '#.###.#.#.###.#', '#.#...#.#...#.#', '#.#.#.#.#.#.#.#', '#...#.....#...#', '###.##.#.##.###', '.......#.......', '###.##.#.##.###', '#...#.....#...#', '#.#.#.#.#.#.#.#', '#.#...#.#...#.#', '#.###.#.#.###.#', '#*...........*#', '###############'],
+];
+const THEMES = [{ edge: '#6d8bff', wall: '#27307d', floor: '#0d1030' }, { edge: '#5fe0c0', wall: '#1a5a5c', floor: '#0a1f27' }, { edge: '#ff9ac0', wall: '#6b2a5e', floor: '#200d28' }];
+const N = 15, C = 30, MONSTERS = ['#ff6b7d', '#ffc857', '#b795ff', '#5fdcff'], BRAIN = [.75, .55, .4, .25], POWER = 7;
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const wrap = x => (x + N) % N;
+const maze = () => MAZES[(S.level - 1) % MAZES.length], theme = () => THEMES[(S.level - 1) % THEMES.length];
+const wall = (x, y) => maze()[y][wrap(x)] === '#';
+
+/* the first maze is gentle; the monsters get faster and hunt better in each one after it.
+   every 14 seconds they lose the trail for 5 */
+const botSpeed = () => Math.min(7.6, 3.9 + S.level * .45);
+const cunning = () => S.power <= 0 && S.t % 14 > 9 ? 0 : Math.min(1, .45 + S.level * .14);
+
+/* everyone walks from one cell (x, y) towards a neighbour (dx, dy); k is how far along they are */
+const walker = (x, y) => ({ x, y, dx: 0, dy: 0, k: 0 });
+const place = a => [a.x + a.dx * a.k, a.y + a.dy * a.k];
+function positions() {
+  S.hero = walker(7, 11);
+  S.want = [0, 0]; S.face = [1, 0]; S.power = 0; S.chain = 0; S.wait = 1.1;
+  S.bots = [[1, 3], [13, 3], [7, 5], [7, 3]].map(([x, y], i) => ({ ...walker(x, y), home: [x, y], i, out: 0 }));
+}
+function fill() { S.dots = maze().map((row, y) => [...row].map((c, x) => c === '#' || (x === 7 && y === 11) ? 0 : c === '*' ? 2 : 1)); S.left = S.dots.flat().filter(Boolean).length; }
+function reset() {
+  S = { v: 2, score: 0, lives: 3, level: 1, t: 0, over: false };
+  fill(); positions();
+  showPanel('Κυνήγι στον Λαβύρινθο', 'Πάτα Έναρξη ή μια κατεύθυνση', '▶ Έναρξη');
+  draw();
+}
+function update(dt) {
+  S.t += dt;
+  if (S.wait > 0) { S.wait -= dt; return; }
+  if (S.power > 0 && (S.power -= dt) <= 0) S.chain = 0;
+  /* turning straight back needs no crossroads */
+  const h = S.hero, [wx, wy] = S.want;
+  if (h.k > 0 && (wx || wy) && wx === -h.dx && wy === -h.dy) { h.x = wrap(h.x + h.dx); h.y += h.dy; h.dx = wx; h.dy = wy; h.k = 1 - h.k; }
+  walk(h, Math.min(8.6, 6.6 + S.level * .25) * dt, heroTurn);
+  if (!run || S.wait > 0) return;
+  for (const b of S.bots) {
+    if (b.out > 0) { b.out -= dt; continue; }
+    walk(b, botSpeed() * (S.power > 0 ? .58 : 1) * dt, botTurn);
+  }
+  touch();
+}
+function walk(a, distance, choose) {
+  while (distance > 0) {
+    if (a.k === 0) { choose(a); if (!a.dx && !a.dy) return; }
+    const step = Math.min(distance, 1 - a.k);
+    a.k += step; distance -= step;
+    if (a.k > .9999) { a.x = wrap(a.x + a.dx); a.y += a.dy; a.k = 0; if (a === S.hero && eat()) return; }
+  }
+}
+function heroTurn(h) {
+  const [wx, wy] = S.want;
+  if ((wx || wy) && !wall(h.x + wx, h.y + wy)) { h.dx = wx; h.dy = wy; } else if (wall(h.x + h.dx, h.y + h.dy)) h.dx = h.dy = 0;
+  if (h.dx || h.dy) S.face = [h.dx, h.dy];
+}
+function botTurn(b) {
+  let ways = SIDES.filter(([x, y]) => !wall(b.x + x, b.y + y));
+  const ahead = ways.filter(([x, y]) => x !== -b.dx || y !== -b.dy);
+  if (ahead.length && (b.dx || b.dy)) ways = ahead;
+  const far = ([x, y]) => Math.abs(wrap(b.x + x) - S.hero.x) + Math.abs(b.y + y - S.hero.y);
+  ways.sort((p, q) => (far(p) - far(q)) * (S.power > 0 ? -1 : 1));
+  [b.dx, b.dy] = Math.random() < BRAIN[b.i] * cunning() ? ways[0] : pick(ways);
+}
+/* true when the level is finished */
+function eat() {
+  const { x, y } = S.hero, d = S.dots[y][x];
+  if (!d) return false;
+  S.dots[y][x] = 0; S.left--;
+  if (d === 2) { S.score += 50; S.power = POWER; S.chain = 0; burst(x * C + 15, y * C + 15, '#ffe27a', 22); tune([392, 523, 659], .07); buzz(25); }
+  else { S.score += 10; tone(S.left % 2 ? 520 : 600, .04, { volume: .04 }); }
+  if (S.left) return false;
+  S.level++; S.score += 200; fill(); positions(); S.wait = 1.6; announce('Πίστα ' + S.level, 'Μπόνους +200'); winTune();
+  return true;
+}
+function touch() {
+  const [hx, hy] = place(S.hero);
+  for (const b of S.bots) {
+    const [bx, by] = place(b);
+    if (b.out > 0 || Math.hypot(hx - bx, hy - by) > .62) continue;
+    const px = bx * C + 15, py = by * C + 15;
+    if (S.power > 0) {
+      const points = 200 * ++S.chain;
+      S.score += points; label(px, py, '+' + points, '#ffe27a'); burst(px, py, MONSTERS[b.i], 24, 200); tone(300, .25, { to: 1100 }); buzz(30);
+      Object.assign(b, walker(...b.home), { out: 2.5 });
+      continue;
+    }
+    S.lives--; burst(hx * C + 15, hy * C + 15, '#7df5a8', 34, 210); quake(8); boom(); buzz(120);
+    if (!S.lives) { loseTune(); finish('Τέλος!', 'mz-best'); } else { positions(); S.wait = 1.6; announce('Σε έπιασαν!', 'Πάμε πάλι'); }
+    return;
+  }
+}
+
+/* ---------- pictures ---------- */
+let mazeArt = null, mazeLevel = 0;
+function paintMaze(c) {
+  const T = theme(), solid = (x, y) => y >= 0 && y < N && x >= 0 && x < N && maze()[y][x] === '#';
+  c.fillStyle = T.floor; c.fillRect(0, 0, 450, 450);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!solid(x, y) && (x + y) % 2) { c.fillStyle = '#ffffff07'; c.fillRect(x * C, y * C, C, C); }
+  /* the same joined shape is painted a few times, each time a little smaller */
+  const shape = (inset, color, dy = 0) => {
+    c.fillStyle = color;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!solid(x, y)) continue;
+      const s = C - inset * 2, px = x * C + inset, py = y * C + inset + dy;
+      c.beginPath(); c.roundRect(px, py, s, s, 8 - inset / 2); c.fill();
+      if (solid(x + 1, y)) c.fillRect(px + s / 2, py, C, s);
+      if (solid(x, y + 1)) c.fillRect(px, py + s / 2, s, C);
+      if (solid(x + 1, y) && solid(x, y + 1) && solid(x + 1, y + 1)) c.fillRect(px + s / 2, py + s / 2, C, C);
+    }
+  };
+  shape(3, '#0007', 5);
+  c.save(); c.shadowColor = T.edge; c.shadowBlur = 16; shape(3, T.edge); c.restore();
+  shape(3, T.edge); shape(5.2, T.wall);
+  c.globalAlpha = .5; shape(9, `color-mix(in srgb,${T.wall} 72%,#fff)`); c.globalAlpha = 1; shape(9, T.wall, 2.2);
+}
+function star(x, y, r, turn) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = turn + i * Math.PI / 5, q = i % 2 ? r * .48 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); }
+  g.closePath(); g.fill();
+}
+/* the hero: a round sprout with a leaf on its head */
+function drawHero(x, y) {
+  const t = S.t, [fx, fy] = S.face, bob = calm ? 0 : Math.sin(t * 16) * (S.hero.dx || S.hero.dy ? 1.2 : .3);
+  glow(x, y, S.power > 0 ? 34 : 25, S.power > 0 ? '#ffe27a' : '#7df5a8', .6);
+  for (const s of [-1, 1]) { g.fillStyle = '#2b9c63'; g.beginPath(); g.ellipse(x + s * 5, y + 10 + s * bob, 4, 2.8, 0, 0, 7); g.fill(); }
+  const f = g.createRadialGradient(x - 4, y - 5, 1, x, y, 13);
+  f.addColorStop(0, '#e9ffd9'); f.addColorStop(.45, S.power > 0 ? '#ffe27a' : '#7df5a8'); f.addColorStop(1, S.power > 0 ? '#e09a28' : '#26a468');
+  g.fillStyle = f; g.beginPath(); g.ellipse(x, y + .5, 11 + bob * .3, 10.5 - bob * .3, 0, 0, 7); g.fill();
+  g.strokeStyle = '#2b9c63'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - fx, y - 13); g.stroke();
+  g.fillStyle = '#9bf06a'; g.beginPath(); g.ellipse(x - 4 - fx * 2, y - 14, 5, 2.6, .5, 0, 7); g.ellipse(x + 4 - fx * 2, y - 14.5, 5, 2.6, -.5, 0, 7); g.fill();
+  for (const s of [-1, 1]) { circle(g, x + s * 4 + fx * 2, y - 1 + fy * 2, 3.3, '#fff'); circle(g, x + s * 4 + fx * 3.3, y - 1 + fy * 3.3, 1.8, '#0b2a1c'); }
+  g.strokeStyle = '#0b2a1c'; g.lineWidth = 1.5; g.beginPath(); g.arc(x + fx * 2, y + 4 + fy, 2.4, .3, 2.8); g.stroke();
+}
+/* our own little horned monsters */
+function drawMonster(b, x, y) {
+  const scared = S.power > 0, ending = scared && S.power < 2 && (S.power * 5 | 0) % 2, color = scared ? (ending ? '#dfe6ff' : '#5870e8') : MONSTERS[b.i];
+  const step = calm ? 0 : Math.sin(S.t * 13 + b.i * 2), shiver = scared && !calm ? Math.sin(S.t * 50 + b.i) * .8 : 0;
+  x += shiver;
+  glow(x, y, 22, color, .4);
+  g.fillStyle = `color-mix(in srgb,${color} 60%,#160d33)`;
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 5, y + 10 - Math.max(0, s * step) * 2, 3.8, 2.8, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#fff1d0';
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 9.5, y - 3); g.quadraticCurveTo(x + s * 14, y - 9, x + s * 9, y - 15); g.quadraticCurveTo(x + s * 9, y - 9, x + s * 3.5, y - 8); g.fill(); }
+  g.fillStyle = color; g.beginPath(); g.ellipse(x, y + 1, 11, 10, 0, 0, 7); g.fill();
+  g.fillStyle = '#ffffff45'; g.beginPath(); g.ellipse(x - 3, y - 4.5, 5, 2.6, -.4, 0, 7); g.fill();
+  if (scared) {
+    g.strokeStyle = '#160d33'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath();
+    for (const s of [-1, 1]) { g.moveTo(x + s * 6, y - 3); g.lineTo(x + s * 3, y - 1); g.lineTo(x + s * 6, y + 1); }
+    g.moveTo(x - 4, y + 6); g.quadraticCurveTo(x - 2, y + 4, x, y + 6); g.quadraticCurveTo(x + 2, y + 8, x + 4, y + 6); g.stroke();
+    return;
+  }
+  for (const s of [-1, 1]) {
+    circle(g, x + s * 4, y - .5, 3.4, '#fff'); circle(g, x + s * 4 + b.dx * 1.3, y - .2 + b.dy * 1.3, 1.8, '#160d33');
+    g.strokeStyle = '#160d33'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x + s * 1.5, y - 3.6); g.lineTo(x + s * 7, y - 5.6); g.stroke();
+  }
+  rounded(g, x - 4.5, y + 4.4, 9, 3.4, 1.6, '#160d33');
+  g.fillStyle = '#fff'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 3.6, y + 4.4); g.lineTo(x + s * 1.4, y + 4.4); g.lineTo(x + s * 2.5, y + 7.4); g.fill(); }
+}
+/* someone leaving by a side gap shows on both sides */
+function onBothSides(paint, a) {
+  const [x, y] = place(a), px = x * C + 15, py = y * C + 15;
+  paint(px, py);
+  if (px < 15) paint(px + 450, py);
+  if (px > 435) paint(px - 450, py);
+}
+function draw() {
+  if (mazeLevel !== S.level) { mazeArt = sprite(450, 450, paintMaze); mazeLevel = S.level; }
+  const beat = calm ? 0 : Math.sin(S.t * 4);
+  shaken(() => {
+    g.drawImage(mazeArt, 0, 0, 450, 450);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = S.dots[y][x], px = x * C + 15, py = y * C + 15;
+      if (d === 1) { circle(g, px, py, 3.6, '#ffdf8f'); circle(g, px - 1, py - 1, 1.3, '#fff'); }
+      if (d === 2) { glow(px, py, 22 + beat * 3, '#ffe27a', .7); g.fillStyle = '#fff0a8'; star(px, py, 9.5 + beat, calm ? 0 : S.t); }
+    }
+    for (const b of S.bots) {
+      if (b.out > .5) continue;
+      onBothSides((x, y) => { g.save(); if (b.out > 0) g.globalAlpha = 1 - b.out * 2; drawMonster(b, x, y); g.restore(); }, b);
+    }
+    if (!S.over) onBothSides(drawHero, S.hero);
+    if (S.power > 0) { rounded(g, 165, 440, 120, 6, 3, '#000a'); rounded(g, 165, 440, 120 * S.power / POWER, 6, 3, '#ffe27a'); }
+  });
+  drawFx();
+  setText('score', S.score); setText('level', S.level); hearts(S.lives); setText('best', Math.max(S.score, load('mz-best', 0)));
+}
+
+/* ---------- controls ---------- */
+function turn(x, y) { if (S.over) return; S.want = [x, y]; play(); }
+const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
+addEventListener('keydown', e => { const d = KEYS[e.code]; if (d && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) turn(...d); } });
+for (const b of document.querySelectorAll('[data-d]')) b.onpointerdown = b.onclick = e => { if (e.type === 'click' && e.detail) return; turn(...b.dataset.d.split(',').map(Number)); };
+/* swipe anywhere on the board; the finger does not need to lift between turns */
+let touchX = null, touchY = null;
+document.querySelector('.frame').addEventListener('pointerdown', e => { touchX = e.clientX; touchY = e.clientY; });
+addEventListener('pointermove', e => {
+  if (touchX === null) return;
+  const x = e.clientX - touchX, y = e.clientY - touchY;
+  if (Math.max(Math.abs(x), Math.abs(y)) < 20) return;
+  Math.abs(x) > Math.abs(y) ? turn(Math.sign(x), 0) : turn(0, Math.sign(y));
+  touchX = e.clientX;
+  touchY = e.clientY;
+});
+for (const name of ['pointerup', 'pointercancel']) addEventListener(name, () => { touchX = null; });
+function boot(d) { if (d?.S?.v === 2) { S = d.S; draw(); showPanel(S.over ? 'Τέλος!' : 'Παύση', S.over ? 'Σκορ ' + S.score : '', S.over ? '↻ Ξανά' : '▶ Συνέχεια'); } else reset(); }
+window.claude?.hot?.snapshot(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

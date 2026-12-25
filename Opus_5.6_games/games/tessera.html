@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Τέσσερα στη Σειρά</title>
+<meta name="claude:search" content="Παιχνίδι τέσσερα στη σειρά στα ελληνικά για δύο παίκτες στην ίδια συσκευή ή εναντίον του υπολογιστή, με τρία επίπεδα.">
+<style>
+:root{--bg0:#0b1030;--bg1:#2947b0;--bg2:#7a2440;--a:#ffd45e;--b:#ff7a86}
+/* ---------- shared look ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{height:100%;background:var(--bg0)}
+body{
+  margin:0;height:100vh;height:100dvh;min-height:480px;padding:8px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:#f3f5ff;color-scheme:dark;text-align:center;overscroll-behavior:none;
+  font:15px/1.35 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  background:
+    radial-gradient(70vmax 50vmax at 12% -8%,var(--bg1),transparent 65%),
+    radial-gradient(60vmax 50vmax at 100% 100%,var(--bg2),transparent 65%),
+    var(--bg0);
+}
+header{width:min(100%,820px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{
+  margin:0;font-size:clamp(19px,3.2vh,30px);line-height:1.2;font-weight:900;letter-spacing:.5px;text-align:left;
+  background:linear-gradient(95deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.tools{display:flex;gap:6px}
+button{
+  font:inherit;font-weight:700;color:inherit;cursor:pointer;touch-action:manipulation;
+  padding:7px 14px;border-radius:12px;border:1px solid #ffffff24;
+  background:linear-gradient(#ffffff24,#ffffff0f);box-shadow:0 2px 0 #0006,inset 0 1px 0 #ffffff26;
+  transition:transform .08s,filter .15s,background .15s;
+}
+button:active{transform:translateY(2px);box-shadow:0 0 0 #0006}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.18)}}
+.icon{width:38px;height:36px;padding:0;display:grid;place-items:center}
+.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{
+  font-size:18px;padding:11px 26px;border-radius:16px;border:0;color:#10131f;
+  background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 4px 0 #0007,0 8px 26px #0008,inset 0 2px 0 #ffffff80;
+}
+.row{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap}
+/* a group of buttons where one is chosen */
+.seg{display:flex;gap:3px;padding:3px;border-radius:14px;background:#0005;border:1px solid #ffffff1c}
+.seg button{border:0;box-shadow:none;background:none;padding:6px 12px;border-radius:11px;color:#dfe4ffcc}
+.seg button[aria-pressed=true],button.on[aria-pressed=true]{
+  color:#10131f;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 2px 10px #0006,inset 0 1px 0 #ffffff80;
+}
+.stats{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.stat{
+  display:flex;align-items:baseline;gap:7px;padding:4px 12px;border-radius:12px;
+  background:#0005;border:1px solid #ffffff1c;font-size:13px;color:#dfe4ffcc;
+}
+.stat b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums}
+.stat .hearts{color:#ff6b86;letter-spacing:1px}
+.hearts i{font-style:normal;color:#ffffff2e}
+#msg{margin:0;min-height:22px;font-weight:700}
+.bump{animation:bump .3s}
+@keyframes bump{40%{transform:scale(1.22)}}
+/* the stage takes whatever height is left, so nothing scrolls */
+.stage{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
+@media (max-width:600px){
+  body{gap:6px;padding:6px 8px;font-size:14px}
+  .seg button{padding:5px 9px}
+  .stat{padding:3px 9px;font-size:12px}.stat b{font-size:15px}
+  .icon{width:36px;height:32px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#msg{font-size:17px;min-height:26px;display:flex;align-items:center;justify-content:center;gap:8px}
+#msg i{width:20px;height:20px;border-radius:50%}
+/* the discs lie behind a blue plate with real holes in it */
+#board{
+  --d:min(calc((100cqw - 16px)/7),calc((100cqh - 26px)/6.75),104px);
+  position:relative;width:calc(var(--d)*7 + 12px);height:calc(var(--d)*6.75 + 12px);
+}
+#well{position:absolute;inset:calc(var(--d)*.75) 0 0;padding:6px;border-radius:22px;background:#0a1238;overflow:hidden;box-shadow:0 18px 46px #000a}
+#plate{
+  position:absolute;inset:calc(var(--d)*.75) 0 0;border-radius:22px;pointer-events:none;
+  background:linear-gradient(160deg,#5c8dff,#2a52d8 45%,#1b379f);
+  -webkit-mask:radial-gradient(circle closest-side,#0000 81%,#000 83%) 6px 6px/var(--d) var(--d);
+  mask:radial-gradient(circle closest-side,#0000 81%,#000 83%) 6px 6px/var(--d) var(--d);
+}
+#plate-edge{position:absolute;inset:calc(var(--d)*.75) 0 0;border-radius:22px;pointer-events:none;border:2px solid #ffffff40}
+#rims{position:absolute;inset:calc(var(--d)*.75 + 6px) 6px 6px;pointer-events:none;
+  background:radial-gradient(circle closest-side,#0000 78%,#0b1c6699 81%,#a5c0ff 86%,#0000 91%) 0 0/var(--d) var(--d)}
+#discs{position:absolute;inset:6px}
+.disc{position:absolute;width:var(--d);height:var(--d);display:grid;place-items:center}
+.disc::before,#hover::before,#msg i::before{content:'';display:block;width:86%;height:86%;border-radius:50%}
+#msg i::before{width:100%;height:100%}
+.p1::before{background:radial-gradient(circle at 34% 28%,#ffc0c4,#ff5163 34%,#c5173a 78%);box-shadow:inset 0 0 0 3px #ffffff30,inset 0 -4px 8px #6d0a2280}
+.p2::before{background:radial-gradient(circle at 34% 28%,#fffbd0,#ffd23f 34%,#e08a0b 80%);box-shadow:inset 0 0 0 3px #ffffff50,inset 0 -4px 8px #8a4b0080}
+.disc.drop{animation:drop var(--time) cubic-bezier(.45,.05,.85,.6)}
+@keyframes drop{from{transform:translateY(var(--from))}78%{transform:none;animation-timing-function:ease-out}89%{transform:translateY(-9%);animation-timing-function:ease-in}to{transform:none}}
+.disc.win::before{animation:shine .5s ease-in-out infinite alternate;box-shadow:0 0 0 4px #fff,0 0 24px #fff}
+@keyframes shine{to{filter:brightness(1.35)}}
+.over .disc:not(.win){opacity:.5}
+#hover{position:absolute;top:0;left:6px;width:var(--d);height:calc(var(--d)*.75);display:grid;place-items:center;transition:transform .12s;pointer-events:none}
+#hover::before{width:62%;height:auto;aspect-ratio:1}
+#cols{position:absolute;inset:0 6px;display:grid;grid-template-columns:repeat(7,1fr)}
+#cols button{padding:0;border:0;border-radius:14px;background:none;box-shadow:none;transform:none}
+#cols button:hover,#cols button:focus-visible{background:linear-gradient(#ffffff26,#ffffff0d);filter:none}
+#cols button:focus-visible{outline-offset:-3px}
+</style>
+</head>
+<body>
+<header><h1>Τέσσερα στη Σειρά</h1><div class="tools"><button id="snd" class="icon"></button></div></header>
+<div class="row"><div class="seg"><button id="m2">2 παίκτες</button><button id="m1">Με τον υπολογιστή</button></div>
+<div class="seg" id="levels"><button data-l="0">Εύκολο</button><button data-l="1">Μέτριο</button><button data-l="2">Δύσκολο</button></div></div>
+<div class="stats"><span class="stat"><span id="n1"></span> <b id="s1">0</b></span><span class="stat"><span id="n2"></span> <b id="s2">0</b></span></div>
+<div id="msg" role="status"></div>
+<main class="stage"><div id="board"><div id="hover"></div><div id="well"><div id="discs"></div></div><div id="plate"></div><div id="rims"></div><div id="plate-edge"></div><div id="cols"></div></div></main>
+<div class="row"><button id="new" class="big" style="padding:8px 24px">Νέος γύρος</button></div>
+<script>
+/* ---------- shared helpers ---------- */
+const $ = id => document.getElementById(id);
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pick = list => list[Math.random() * list.length | 0];
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+
+/* sounds are made on the spot, there are no audio files; one switch for all the games */
+let soundOn = load('hub-sound', true), audio = null;
+function getAudio() {
+  if (!soundOn || navigator.userActivation?.hasBeenActive === false) return null;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  } catch { return null; }
+}
+function tone(freq, length = .1, { type = 'triangle', volume = .09, to = freq, wait = 0 } = {}) {
+  const a = getAudio();
+  if (!a) return;
+  const t = a.currentTime + wait, osc = a.createOscillator(), gain = a.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + length);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(.0001, t + length);
+  osc.connect(gain).connect(a.destination);
+  osc.start(t);
+  osc.stop(t + length);
+}
+function boom(length = .35, volume = .16) {
+  const a = getAudio();
+  if (!a) return;
+  const size = a.sampleRate * length | 0, buffer = a.createBuffer(1, size, a.sampleRate), data = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size) ** 2;
+  const src = a.createBufferSource(), low = a.createBiquadFilter(), gain = a.createGain();
+  src.buffer = buffer;
+  low.type = 'lowpass';
+  low.frequency.value = 900;
+  gain.gain.value = volume;
+  src.connect(low).connect(gain).connect(a.destination);
+  src.start();
+}
+const tune = (notes, gap = .1) => notes.forEach((f, i) => tone(f, .2, { wait: i * gap }));
+const winTune = () => tune([523, 659, 784, 1047]);
+const loseTune = () => tune([392, 330, 262], .16);
+
+function drawSoundButton() {
+  $('snd').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' +
+    (soundOn ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>') + '</svg>';
+  $('snd').title = soundOn ? 'Κλείσιμο ήχου' : 'Άνοιγμα ήχου';
+  $('snd').setAttribute('aria-label', $('snd').title);
+}
+$('snd').onclick = e => { soundOn = !soundOn; save('hub-sound', soundOn); drawSoundButton(); tone(660, .12); if (e.detail) $('snd').blur(); };
+drawSoundButton();
+
+/* restart a one-shot CSS animation class */
+function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+function setText(id, value) {
+  const el = $(id), text = String(value);
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/* confetti on a temporary canvas above the page */
+function confetti(count = 130) {
+  if (calm) return;
+  const sheet = document.createElement('canvas'), c = sheet.getContext('2d'), w = sheet.width = innerWidth, h = sheet.height = innerHeight;
+  sheet.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9';
+  document.body.appendChild(sheet);
+  const bits = Array.from({ length: count }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    return { x: w / 2 - side * w * .5, y: h * .75, vx: side * (.25 + Math.random()) * w * .75, vy: -(.5 + Math.random()) * h * .95,
+      a: Math.random() * 6, spin: Math.random() * 12 - 6, s: 6 + Math.random() * 7, color: `hsl(${Math.random() * 360} 92% 64%)` };
+  });
+  let last = performance.now(), age = 0;
+  (function frame(now) {
+    const dt = Math.min(.04, Math.max(0, now - last) / 1000);
+    last = now;
+    age += dt;
+    c.clearRect(0, 0, w, h);
+    for (const b of bits) {
+      b.vx *= 1 - 1.3 * dt;
+      b.vy += h * 1.1 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.a += b.spin * dt;
+      c.save();
+      c.translate(b.x, b.y);
+      c.rotate(b.a);
+      c.scale(1, Math.cos(b.a * 2));
+      c.fillStyle = b.color;
+      c.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66);
+      c.restore();
+    }
+    if (age < 3.2) requestAnimationFrame(frame); else sheet.remove();
+  })(last);
+}
+</script>
+<script>
+/* cells are numbered 0-41 from the top left; 1 = red, 2 = yellow (the computer) */
+let S, mode = load('c4-mode', 2), level = load('c4-level', 1), wait, aim = 3;
+let score = { 1: 0, 2: 0 };
+const FOURS = [];
+for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
+  const ex = x + dx * 3, ey = y + dy * 3;
+  if (ex >= 0 && ex < 7 && ey < 6) FOURS.push([0, 1, 2, 3].map(k => (y + dy * k) * 7 + x + dx * k));
+}
+const drop = (b, c) => { for (let r = 5; r >= 0; r--) if (!b[r * 7 + c]) return r * 7 + c; return -1; };
+const four = b => FOURS.find(l => b[l[0]] && l.every(i => b[i] === b[l[0]])) ?? null;
+const full = () => S.b.every(Boolean);
+const myTurn = () => !S.win && !full() && (S.mode === 2 || S.p === 1);
+
+function reset() {
+  clearTimeout(wait);
+  S = { b: Array(42).fill(0), p: 1, win: null, mode };
+  $('discs').textContent = '';
+  draw();
+}
+function move(c) {
+  const i = drop(S.b, c);
+  if (S.win || i < 0) return;
+  S.b[i] = S.p;
+  S.win = four(S.b);
+  const row = i / 7 | 0, time = calm ? 0 : .2 + row * .07;
+  addDisc(i, time);
+  tone(250, .09, { to: 130, wait: time * .78, volume: .12 });
+  if (S.win) {
+    score[S.p]++;
+    const happy = S.mode === 2 || S.p === 1;
+    setTimeout(() => { if (happy) { confetti(); winTune(); } else loseTune(); }, time * 1000);
+  } else S.p = 3 - S.p;
+  draw();
+  think();
+}
+function addDisc(i, time) {
+  const d = document.createElement('div'), row = i / 7 | 0;
+  d.className = 'disc p' + S.b[i] + (time ? ' drop' : '');
+  d.dataset.i = i;
+  d.style.cssText = `left:calc(var(--d)*${i % 7});top:calc(var(--d)*${row});--from:${-(row + 1) * 100}%;--time:${time}s`;
+  $('discs').appendChild(d);
+}
+
+/* ---------- the computer ---------- */
+const ORDER = [3, 2, 4, 1, 5, 0, 6], WORTH = [0, 1, 6, 30];
+function rate(b, p) {
+  let sum = 0;
+  for (const l of FOURS) {
+    let mine = 0, theirs = 0;
+    for (const i of l) if (b[i] === p) mine++; else if (b[i]) theirs++;
+    if (!theirs) sum += WORTH[mine]; else if (!mine) sum -= WORTH[theirs];
+  }
+  return sum;
+}
+const LINES_AT = Array.from({ length: 42 }, (_, i) => FOURS.filter(l => l.includes(i)));
+const wins = (b, i) => LINES_AT[i].some(l => l.every(j => b[j] === b[i]));
+/* looks ahead turn by turn and drops branches that cannot matter */
+function search(b, p, depth, low, high) {
+  let any = false;
+  for (const c of ORDER) {
+    const i = drop(b, c);
+    if (i < 0) continue;
+    any = true;
+    b[i] = p;
+    const value = wins(b, i) ? 10000 + depth : depth ? -search(b, 3 - p, depth - 1, -high, -low) : rate(b, p);
+    b[i] = 0;
+    if (value > low) low = value;
+    if (low >= high) break;
+  }
+  return any ? low : 0;
+}
+function choose() {
+  const open = ORDER.filter(c => drop(S.b, c) >= 0);
+  if (level === 0 && Math.random() < .3) return pick(open);
+  const depth = [0, 2, 5][level], noise = [25, 8, 0][level];
+  let top = -Infinity, best = open[0];
+  for (const c of open) {
+    const b = S.b.slice(), i = drop(b, c);
+    b[i] = 2;
+    const value = (wins(b, i) ? 99999 : -search(b, 1, depth, -99999, 99999)) + Math.random() * noise;
+    if (value > top) { top = value; best = c; }
+  }
+  return best;
+}
+function think() { clearTimeout(wait); if (S.mode === 1 && S.p === 2 && !S.win && !full()) wait = setTimeout(() => move(choose()), 650); }
+
+/* ---------- drawing ---------- */
+function draw() {
+  const two = S.mode === 2, names = { 1: two ? 'Κόκκινος' : 'Εσύ', 2: two ? 'Κίτρινος' : 'Υπολογιστής' };
+  if ($('discs').children.length !== S.b.filter(Boolean).length) { $('discs').textContent = ''; S.b.forEach((v, i) => v && addDisc(i, 0)); }
+  for (const d of $('discs').children) d.classList.toggle('win', !!S.win?.includes(+d.dataset.i));
+  $('board').classList.toggle('over', !!S.win);
+  const text = S.win ? (two ? `🎉 Νίκησε ο ${names[S.p]}!` : S.p === 1 ? '🎉 Κέρδισες!' : 'Κέρδισε ο υπολογιστής.')
+    : full() ? 'Ισοπαλία!' : two ? `Παίζει ο ${names[S.p]}` : S.p === 1 ? 'Σειρά σου, διάλεξε στήλη' : 'Σκέφτομαι…';
+  $('msg').innerHTML = (S.win || full() ? '' : `<i class="p${S.p}"></i>`) + `<span>${text}</span>`;
+  $('hover').className = myTurn() ? 'p' + S.p : '';
+  $('hover').style.transform = `translateX(calc(var(--d)*${aim}))`;
+  [...$('cols').children].forEach((b, c) => {
+    const free = [0, 1, 2, 3, 4, 5].filter(r => !S.b[r * 7 + c]).length;
+    b.setAttribute('aria-label', `Στήλη ${c + 1}, ` + (free ? `${free} ελεύθερες θέσεις` : 'γεμάτη'));
+  });
+  $('n1').textContent = names[1]; $('n2').textContent = names[2];
+  setText('s1', score[1]); setText('s2', score[2]);
+  $('m1').setAttribute('aria-pressed', !two); $('m2').setAttribute('aria-pressed', two);
+  $('levels').hidden = two;
+  for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === level);
+}
+for (let c = 0; c < 7; c++) {
+  const b = document.createElement('button');
+  b.onclick = () => { aim = c; if (S.win || full()) reset(); else if (myTurn()) move(c); };
+  b.onpointerenter = b.onfocus = () => { aim = c; $('hover').style.transform = `translateX(calc(var(--d)*${c}))`; };
+  $('cols').appendChild(b);
+}
+$('new').onclick = e => { if (e.detail) e.currentTarget.blur(); reset(); };
+function setMode(m) { mode = m; save('c4-mode', m); score = { 1: 0, 2: 0 }; reset(); }
+$('m1').onclick = () => setMode(1);
+$('m2').onclick = () => setMode(2);
+$('levels').onclick = e => { const l = e.target.dataset.l; if (l == null) return; level = +l; save('c4-level', level); setMode(1); };
+/* arrows choose a column, Enter drops, 1-7 drop straight away */
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) { e.preventDefault(); $('cols').children[(aim + d + 7) % 7].focus(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); $('cols').children[aim].click(); }
+  else if (/^[1-7]$/.test(e.key) && myTurn()) { aim = e.key - 1; move(aim); }
+});
+function start(d) { if (d?.S?.b) { S = d.S; mode = S.mode; draw(); think(); } else reset(); }
+window.claude?.hot?.snapshot(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
