@@ -810,7 +810,7 @@ function choose() {
   }
   return best;
 }
-function think() { clearTimeout(wait); if (S.mode === 1 && S.p === 2 && !S.win && !full()) wait = setTimeout(() => move(choose()), 650); }
+function think() { clearTimeout(wait); if (S.mode === 1 && S.p === 2 && !S.win && !full()) wait = setTimeout(() => move(choose()), 480); }
 
 /* ---------- drawing ---------- */
 function draw() {

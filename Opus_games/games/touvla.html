@@ -109,6 +109,8 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- canvas games: framed board with a panel on top ---------- */
+@media (min-height:480px){html,body,body *{touch-action:none}}
+#pad button.held{filter:brightness(1.5);transform:scale(.95)}
 .stage{padding:3px}
 .frame{
   position:relative;width:min(100cqw,calc(100cqh*var(--w)/var(--h)));aspect-ratio:var(--w)/var(--h);
@@ -1101,17 +1103,23 @@ const aim = e => {
   const r = cv.getBoundingClientRect();
   S.px = Math.max(half(), Math.min(W - half(), (e.clientX - r.left) / r.width * W));
 };
-let lastTouch = null;
+/* one finger steers from anywhere on the page; a second finger never makes it jump */
+let finger = null, fingerX = 0;
+const dragged = e => {
+  if (e.pointerId !== finger) return 0;
+  const d = (e.clientX - fingerX) / cv.clientWidth * W * 1.25;
+  fingerX = e.clientX;
+  return d;
+};
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('button')) return; finger = e.pointerId; fingerX = e.clientX; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === finger) finger = null; });
 addEventListener('pointermove', e => {
   if (!run) return;
   if (e.pointerType === 'mouse') return aim(e);
-  if (lastTouch === null) return;
   /* the paddle moves as much as the finger does, so the thumb never has to cover it */
-  S.px = Math.max(half(), Math.min(W - half(), S.px + (e.clientX - lastTouch) / cv.clientWidth * W * 1.25));
-  lastTouch = e.clientX;
+  S.px = Math.max(half(), Math.min(W - half(), S.px + dragged(e)));
 });
-addEventListener('pointerdown', e => { if (e.target.closest('button')) return; lastTouch = e.clientX; if (run) launch(); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { lastTouch = null; });
+addEventListener('pointerdown', e => { if (run && !e.target.closest('button')) launch(); });
 const held = new Set(), DIRS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const steer = () => { key = [...held].reduce((s, c) => s + DIRS[c], 0); };
 addEventListener('keydown', e => {

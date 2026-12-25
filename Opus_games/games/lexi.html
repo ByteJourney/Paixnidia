@@ -708,11 +708,11 @@ const WORDS = `σπίτι καφές βουνό πόρτα ήλιος τρένο
   φιλιά λόφος πηλός στάχυ λάσπη βάθος μήκος βάρος πάθος λάθος σωστό γωνία κύβος σειρά τρύπα κορμί μυαλό νεύρα κόμμα νόμος
   λόγος μύθος ήρωας σκιές φλόγα`.split(/\s+/).map(norm).filter(w => w.length === 5);
 const stats = load('wd-stats', { wins: 0, streak: 0, top: 0 });
-let S, locked = false, timer;
+let S, locked = false, timer, typed = [];
 
 function reset() {
   clearTimeout(timer);
-  locked = false;
+  locked = false; typed = [];
   const recent = load('wd-recent', []), w = pick(WORDS.filter(w => !recent.includes(w)));
   save('wd-recent', [...recent, w].slice(-40));
   S = { w, rows: [], cur: '' };
@@ -729,7 +729,8 @@ function score(guess, word) {
 }
 const won = () => S.rows.at(-1) === S.w, over = () => won() || S.rows.length >= 6;
 function press(k) {
-  if (over() || locked) return;
+  if (over()) return;
+  if (locked) { if (typed.length < 6) typed.push(k); return; } /* typed during the reveal: comes right after it */
   $('msg').textContent = '';
   if (k === 'DEL') { if (S.cur) tone(300, .05); S.cur = S.cur.slice(0, -1); }
   else if (k === 'OK') {
@@ -758,6 +759,7 @@ function submit() {
     draw();
     if (won()) { celebrate(['Απίστευτο!', 'Φοβερό!', 'Μπράβο!', 'Ωραία!', 'Τα κατάφερες!', 'Παρά τρίχα!'][row], S.w, ['#74f0ab', '#ffdc6b', '#8fe3ff', '#d6a8ff']); $('grid').children[row].classList.add('dance'); } else if (over()) mourn('Κρίμα!', 'Η λέξη ήταν ' + S.w);
     tense = S.rows.length === 5 && !over();
+    for (const k of typed.splice(0)) press(k);
   }, wait);
 }
 function draw(turning = -1) {
@@ -787,7 +789,9 @@ for (const k of [...ALPHABET, 'DEL', 'OK']) {
   const b = document.createElement('button');
   b.textContent = { DEL: '⌫ Σβήσιμο', OK: 'Έλεγχος' }[k] ?? k;
   if (k.length > 1) b.className = k === 'OK' ? 'act enter' : 'act';
-  b.onclick = () => press(k);
+  /* on touch, so two thumbs can type quickly */
+  b.onpointerdown = e => { if (e.button === 0) press(k); };
+  b.onclick = e => { if (!e.detail) press(k); };
   $('keys').appendChild(b);
 }
 addEventListener('keydown', e => {

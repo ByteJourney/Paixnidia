@@ -109,6 +109,8 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- canvas games: framed board with a panel on top ---------- */
+@media (min-height:480px){html,body,body *{touch-action:none}}
+#pad button.held{filter:brightness(1.5);transform:scale(.95)}
 .stage{padding:3px}
 .frame{
   position:relative;width:min(100cqw,calc(100cqh*var(--w)/var(--h)));aspect-ratio:var(--w)/var(--h);
@@ -1138,24 +1140,32 @@ function draw() {
 }
 
 /* ---------- controls ---------- */
-let lastTouch = null;
+/* one finger steers from anywhere on the page; a second finger never makes it jump */
+let finger = null, fingerX = 0;
+const dragged = e => {
+  if (e.pointerId !== finger) return 0;
+  const d = (e.clientX - fingerX) / cv.clientWidth * W * 1.25;
+  fingerX = e.clientX;
+  return d;
+};
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('button')) return; finger = e.pointerId; fingerX = e.clientX; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === finger) finger = null; });
 addEventListener('pointermove', e => {
   if (!run) return;
   if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); S.target = (e.clientX - r.left) / r.width * W; return; }
-  if (lastTouch === null) return;
   /* the ship moves as much as the finger does, so the finger never has to cover it */
-  S.target = (S.target ?? S.x) + (e.clientX - lastTouch) / cv.clientWidth * W * 1.25;
-  lastTouch = e.clientX;
+  const d = dragged(e);
+  if (d) S.target = (S.target ?? S.x) + d;
 });
-document.querySelector('.frame').addEventListener('pointerdown', e => { lastTouch = e.clientX; });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { lastTouch = null; });
 const held = new Set(), DIRS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const steer = () => { key = Math.sign([...held].reduce((s, c) => s + (DIRS[c] ?? +c), 0)); };
 addEventListener('keydown', e => { if (DIRS[e.code]) { e.preventDefault(); held.add(e.code); steer(); play(); } });
 addEventListener('keyup', e => { held.delete(e.code); steer(); });
 addEventListener('blur', () => { held.clear(); steer(); });
 for (const b of document.querySelectorAll('[data-k]')) {
-  b.onpointerdown = () => { held.add(b.dataset.k); steer(); play(); };
+  /* let go of the finger, so the thumb can slide from one arrow to the other */
+  b.onpointerdown = e => { if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); held.add(b.dataset.k); steer(); play(); };
+  b.onpointerenter = e => { if (e.buttons) { held.add(b.dataset.k); steer(); } };
   b.onpointerup = b.onpointerleave = b.onpointercancel = () => { held.delete(b.dataset.k); steer(); };
   b.oncontextmenu = e => e.preventDefault();
 }

@@ -742,7 +742,7 @@ function play(i) {
   draw(i);
   think();
 }
-function think() { clearTimeout(wait); if (S.mode < 3 && S.turn === 'O' && !over()) wait = setTimeout(() => play(answer()), 520); }
+function think() { clearTimeout(wait); if (S.mode < 3 && S.turn === 'O' && !over()) wait = setTimeout(() => play(answer()), 380); }
 function draw(last) {
   const won = line(S.b), two = S.mode === 3;
   if (won) requestAnimationFrame(() => line(S.b) && beam($('board').children[won[0]], $('board').children[won[2]], '#ffd166')); else beam();

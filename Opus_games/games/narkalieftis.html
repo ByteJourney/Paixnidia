@@ -812,7 +812,7 @@ $('board').onpointerdown = e => {
   const i = cellAt(e);
   clearTimeout(timer);
   long = false; downX = e.clientX; downY = e.clientY;
-  if (i >= 0 && e.pointerType !== 'mouse') timer = setTimeout(() => { long = true; toggle(i); buzz(30); }, 380);
+  if (i >= 0 && e.pointerType !== 'mouse') timer = setTimeout(() => { long = true; toggle(i); buzz(30); }, 300);
 };
 $('board').onpointermove = e => { if (Math.hypot(e.clientX - downX, e.clientY - downY) > 12) clearTimeout(timer); };
 for (const n of ['pointerup', 'pointerleave', 'pointercancel']) $('board').addEventListener(n, () => clearTimeout(timer));
