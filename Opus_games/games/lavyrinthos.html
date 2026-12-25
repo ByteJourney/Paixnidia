@@ -878,11 +878,11 @@ const cunning = () => S.power <= 0 && S.t % 14 > 9 ? 0 : Math.min(1, .45 + S.lev
 
 /* everyone walks from one cell (x, y) towards a neighbour (dx, dy); k is how far along they are */
 const walker = (x, y) => ({ x, y, dx: 0, dy: 0, k: 0 });
-let slip = null; /* small glide after a late turn */
+let asked = false, slip = null; /* small glide after a late turn */
 const place = a => { const s = a === S.hero && slip ? slip.t / .09 : 0; return [a.x + a.dx * a.k + (s && slip.x * s), a.y + a.dy * a.k + (s && slip.y * s)]; };
 function positions() {
   S.hero = walker(7, 11);
-  S.want = [0, 0]; S.face = [1, 0]; slip = null; S.power = 0; S.chain = 0; S.wait = 1.1;
+  S.want = [0, 0]; S.face = [1, 0]; slip = null; asked = false; S.power = 0; S.chain = 0; S.wait = 1.1;
   S.bots = [[1, 3], [13, 3], [7, 5], [7, 3]].map(([x, y], i) => ({ ...walker(x, y), home: [x, y], i, out: 0 }));
 }
 function fill() { S.dots = maze().map((row, y) => [...row].map((c, x) => c === '#' || (x === 7 && y === 11) ? 0 : c === '*' ? 2 : 1)); S.left = S.dots.flat().filter(Boolean).length; }
@@ -899,11 +899,7 @@ function update(dt) {
   /* turning straight back needs no crossroads */
   const h = S.hero, [wx, wy] = S.want;
   if (h.k > 0 && (wx || wy) && wx === -h.dx && wy === -h.dy) { h.x = wrap(h.x + h.dx); h.y += h.dy; h.dx = wx; h.dy = wy; h.k = 1 - h.k; }
-  /* a turn that comes just after the crossroads still counts for it */
-  else if (h.k > 0 && h.k < .38 && (wx || wy) && wx * h.dx + wy * h.dy === 0 && !wall(h.x + wx, h.y + wy)) {
-    slip = { x: (h.dx - wx) * h.k, y: (h.dy - wy) * h.k, t: .09 };
-    h.dx = wx; h.dy = wy; S.face = [wx, wy];
-  }
+  if (asked) { asked = false; lateTurn(h, wx, wy); }
   if (slip && (slip.t -= dt) <= 0) slip = null;
   walk(h, Math.min(8.6, 6.6 + S.level * .25) * dt, heroTurn);
   if (!run || S.wait > 0) return;
@@ -912,6 +908,27 @@ function update(dt) {
     walk(b, botSpeed() * (S.power > 0 ? .58 : 1) * dt, botTurn);
   }
   touch();
+}
+/* the finger asked for an opening the hero may have just passed: the nearest one wins, ahead or behind */
+function lateTurn(h, wx, wy) {
+  const [dx, dy] = h.dx || h.dy ? [h.dx, h.dy] : S.face, open = n => !wall(wrap(h.x + dx * n) + wx, h.y + dy * n + wy);
+  if ((!wx && !wy) || wx * dx + wy * dy !== 0) return;
+  if (h.k === 0 && open(0)) return; /* turns by itself right here */
+  const behind = open(0) ? h.k : h.k < .45 && !wall(h.x - dx, h.y - dy) && open(-1) ? h.k + 1 : 9;
+  if (behind > 8) return;
+  if (behind <= .5) { /* only just passed: slide straight into it */
+    slip = { x: (dx - wx) * h.k, y: (dy - wy) * h.k, t: .09 };
+    h.dx = wx; h.dy = wy; S.face = [wx, wy];
+    return;
+  }
+  let ahead = 9;
+  for (let n = 1; n < 5 && !wall(h.x + dx * n, h.y + dy * n); n++) if (open(n)) { ahead = n - h.k; break; }
+  if (ahead <= behind) return;
+  /* never step back into a monster */
+  const [hx, hy] = place(h);
+  if (!(S.power > 0) && S.bots.some(b => { const [x, y] = place(b), back = (hx - x) * dx + (hy - y) * dy, side = Math.abs((hx - x) * dy) + Math.abs((hy - y) * dx); return !(b.out > 0) && back > 0 && back < 3.2 && side < .8; })) return;
+  if (h.k > 0) { h.x = wrap(h.x + dx); h.y += dy; h.k = 1 - h.k; }
+  h.dx = -dx; h.dy = -dy; S.face = [-dx, -dy];
 }
 function walk(a, distance, choose) {
   while (distance > 0) {
@@ -1142,7 +1159,7 @@ function draw() {
 }
 
 /* ---------- controls ---------- */
-function turn(x, y) { if (S.over) return; S.want = [x, y]; play(); }
+function turn(x, y) { if (S.over) return; S.want = [x, y]; asked = true; play(); }
 const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 addEventListener('keydown', e => { const d = KEYS[e.code]; if (d && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) turn(...d); } });
 /* swipe anywhere on the page, not only on the board. The first turn needs a short move; a second turn
@@ -1159,10 +1176,10 @@ addEventListener('pointermove', e => {
   const x = e.clientX - swipe.x, y = e.clientY - swipe.y, big = Math.max(Math.abs(x), Math.abs(y)), small = Math.min(Math.abs(x), Math.abs(y));
   if (big < 12) return;
   const d = Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, Math.sign(y)], again = swipe.last && d[0] === swipe.last[0] && d[1] === swipe.last[1];
-  if (swipe.last && !again && (big < 24 || big < small * 1.5)) return;
+  if (swipe.last && !again && (big < 20 || big < small * 1.5)) return;
   if (!swipe.last && big < 20 && big < small * 1.3) return; /* still too diagonal to tell */
   swipe.x = e.clientX; swipe.y = e.clientY; swipe.last = d;
-  if (!again) turn(...d);
+  turn(...d); /* asking again for the same way is harmless, and helps when an opening was missed */
 });
 for (const name of ['pointerup', 'pointercancel']) addEventListener(name, e => { if (swipe?.id === e.pointerId) swipe = null; });
 /* the arrow buttons act on touch, and the thumb may slide from one to the next */

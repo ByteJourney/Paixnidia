@@ -1146,10 +1146,10 @@ addEventListener('pointermove', e => {
   const x = e.clientX - swipe.x, y = e.clientY - swipe.y, big = Math.max(Math.abs(x), Math.abs(y)), small = Math.min(Math.abs(x), Math.abs(y));
   if (big < 12) return;
   const d = Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, Math.sign(y)], again = swipe.last && d[0] === swipe.last[0] && d[1] === swipe.last[1];
-  if (swipe.last && !again && (big < 24 || big < small * 1.5)) return;
+  if (swipe.last && !again && (big < 20 || big < small * 1.5)) return;
   if (!swipe.last && big < 20 && big < small * 1.3) return; /* still too diagonal to tell */
   swipe.x = e.clientX; swipe.y = e.clientY; swipe.last = d;
-  if (!again) turn(...d);
+  turn(...d); /* asking again for the same way is harmless, and helps when an opening was missed */
 });
 for (const name of ['pointerup', 'pointercancel']) addEventListener(name, e => { if (swipe?.id === e.pointerId) swipe = null; });
 /* the arrow buttons act on touch, and the thumb may slide from one to the next */
