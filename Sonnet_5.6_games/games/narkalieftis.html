@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ναρκαλιευτής</title>
+<meta name="claude:search" content="Παιχνίδι ναρκαλιευτή (Minesweeper) στα ελληνικά με τρία επίπεδα, λειτουργία χωρίς μαντεψιές, υποδείξεις, σημαίες με παρατεταμένο πάτημα και καλύτερους χρόνους. Σύγχρονη εμφάνιση με ανοιχτό και σκούρο θέμα.">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#1b2333;--mute:#667089;--hid:#8fa3d9;--hid2:#7f94cf;--open:#e3e7f0;--acc:#3b5bdb}
+@media (prefers-color-scheme:dark){:root{--bg:#10141f;--card:#1a2030;--ink:#e8ecf5;--mute:#98a2bb;--hid:#46598f;--hid2:#3d4f82;--open:#252d42;--acc:#7c96ff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:16px;text-align:center}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid transparent;border-radius:10px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>h1{margin:0 0 12px;font-size:24px}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0;align-items:center}.stat{background:var(--card);border-radius:10px;padding:8px 14px;font-variant-numeric:tabular-nums;font-weight:600}</style>
+<h1>💣 <span>Ναρκαλιευτής</span></h1>
+<div class="row" id="levels"><button data-l="0">Εύκολο</button><button data-l="1">Μεσαίο</button><button data-l="2">Δύσκολο</button></div>
+<div class="row"><button id="ng">🧠 Χωρίς μαντεψιές</button><button id="flagmode">🚩 Τοποθέτηση σημαίας</button></div>
+<div class="row"><span class="stat">💣 <span id="left"></span></span><button id="new">Νέο παιχνίδι</button><span class="stat">⏱ <span id="time">0</span></span><button id="hint">💡 Υπόδειξη</button></div>
+<style>#msg{min-height:22px;font-weight:600}#wrap{overflow:auto;padding:4px}#board{display:inline-grid;gap:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.c{width:30px;height:30px;padding:0;border-radius:6px;background:var(--hid);font-weight:800;font-size:16px;display:grid;place-items:center}.c:hover{background:var(--hid2)}
+.c.o,.c.o:hover{background:var(--open);animation:pop .15s}@keyframes pop{from{transform:scale(.8)}}.c.boom,.c.boom:hover{background:#e5484d}.c.h{box-shadow:0 0 0 3px #2fbf71 inset}.c.hm{box-shadow:0 0 0 3px #f5a524 inset}
+.n1{color:#2f6fed}.n2{color:#1f9d57}.n3{color:#e5484d}.n4{color:#8e4ec6}.n5{color:#d9730d}.n6{color:#0d9488}.n7{color:#be185d}.n8{color:var(--mute)}
+p.help{color:var(--mute);max-width:520px;margin:12px auto}</style>
+<div class="row" id="msg" role="status"></div>
+<div id="wrap"><div id="board"></div></div>
+<p class="help">Αριστερό κλικ ή άγγιγμα: άνοιγμα. Δεξί κλικ ή παρατεταμένο πάτημα: σημαία. Πάτημα σε αριθμό με όλες τις σημαίες του: ανοίγει τα γύρω. Πληκτρολόγιο: βελάκια, Enter, F.</p>
+<div class="stat" id="best" style="display:inline-block"></div>
+<style>
+body{background:radial-gradient(900px 500px at 15% -10%,#3b2a7a 0,transparent 60%),radial-gradient(800px 500px at 100% 0,#0e5a78 0,transparent 55%),#0b0e1a;min-height:100vh;box-sizing:border-box;color:#eef1ff;--mute:#a3abd0;color-scheme:dark;font-family:'Segoe UI',system-ui,sans-serif}
+h1{font-size:34px!important;letter-spacing:3px;text-transform:uppercase;font-weight:900;filter:drop-shadow(0 0 14px #7c5cff)}
+h1 span{background:linear-gradient(90deg,#5ef2ff,#b48bff,#ff7ac6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.row button,.stat{background:#ffffff12;color:#eef1ff;border:1px solid #ffffff22;border-radius:999px;box-shadow:0 4px 14px #0005}
+.row button:hover{background:#ffffff22}
+.row button[aria-pressed=true]{background:linear-gradient(135deg,#7c5cff,#22b8d6);color:#fff;box-shadow:0 0 18px #7c5cff99}
+.stat{font-size:18px}
+#wrap{display:inline-block;max-width:100%;box-sizing:border-box;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:12px!important;box-shadow:0 20px 60px #0009,0 0 40px #7c5cff33}
+#board{gap:3px!important}
+.c{border:0;border-radius:8px;background:linear-gradient(160deg,#7d8cff,#4b4fc4);box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #00000055;transition:transform .08s,filter .08s}
+.c:hover{background:linear-gradient(160deg,#94a2ff,#5a5fd8);transform:translateY(-1px)}.c:active{transform:scale(.9)}
+.c.o,.c.o:hover{background:#171c33;box-shadow:inset 0 0 0 1px #ffffff10;transform:none;animation:pop .25s backwards}
+@keyframes pop{from{transform:scale(.4) rotate(-12deg);filter:brightness(3)}}
+.c.boom,.c.boom:hover{background:radial-gradient(#ffd166,#ef233c);box-shadow:0 0 20px #ef233c}
+.c.h{box-shadow:0 0 0 3px #3cffa0,0 0 16px #3cffa0}.c.hm{box-shadow:0 0 0 3px #ffb020,0 0 16px #ffb020}
+.n1{color:#5cc8ff}.n2{color:#4ee59a}.n3{color:#ff6b81}.n4{color:#c48bff}.n5{color:#ffa94d}.n6{color:#3ee6d6}.n7{color:#ff7ac6}.n8{color:#fff}
+.shake{animation:shake .5s}@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.fx{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+p.help{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fx{display:none}}
+</style>
+<style id="fit">#best{display:table!important;margin:6px auto}body{padding:8px}h1{font-size:24px!important;margin:0!important}.row{margin:5px 0!important}p{margin:5px 0!important}.c{width:var(--c)!important;height:var(--c)!important;font-size:calc(var(--c)*.52)}#board{grid-template-columns:repeat(var(--w),var(--c))!important;--c:clamp(26px,min(calc((100vw - 60px)/var(--w) - 3px),calc((100vh - 310px)/var(--h) - 3px)),52px)}p.help,#best{font-size:13px}@media (max-width:600px),(max-height:760px){p.help{display:none}}@media (max-width:600px){h1{font-size:20px!important;letter-spacing:1px!important}.row{gap:5px!important}.row button,.stat{padding:4px 9px;font-size:13px}#best{font-size:11px;padding:4px 8px}#msg{font-size:13px;min-height:18px}#board{--c:clamp(26px,min(calc((100vw - 60px)/var(--w) - 3px),calc((100vh - 290px)/var(--h) - 3px)),52px)}}</style>
+<script id="logic">
+function nb(i,w,h){const x=i%w,y=(i/w)|0,r=[];for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((a||b)&&x+a>=0&&x+a<w&&y+b>=0&&y+b<h)r.push(i+a+b*w);return r}
+function gen(w,h,m,first){const safe=new Set([first,...nb(first,w,h)]),p=[];for(let i=0;i<w*h;i++)if(!safe.has(i))p.push(i);
+for(let i=0;i<m;i++){const j=i+Math.floor(Math.random()*(p.length-i));[p[i],p[j]]=[p[j],p[i]]}
+const mine=Array(w*h).fill(false);p.slice(0,m).forEach(i=>mine[i]=true);return mine}
+/* one logical step from visible information only: returns {safe:[],mines:[]} */
+function deduce(w,h,m,open,num){const known=new Set(),cons=[],safe=new Set(),mines=new Set();
+for(let i=0;i<w*h;i++)if(open[i]){const u=nb(i,w,h).filter(j=>!open[j]);if(u.length)cons.push({s:u,n:num[i]})}
+let changed=true;while(changed){changed=false;
+for(const c of cons){const u=c.s.filter(j=>!safe.has(j)&&!mines.has(j));c.n-=c.s.filter(j=>mines.has(j)).length;c.s=u;
+if(u.length&&c.n===0){u.forEach(j=>safe.add(j));changed=true}else if(u.length&&c.n===u.length){u.forEach(j=>mines.add(j));changed=true}}
+if(changed)continue;
+for(const a of cons){if(!a.s.length)continue;for(const b of cons){if(a===b||b.s.length<=a.s.length||!a.s.every(j=>b.s.includes(j)))continue;
+const d=b.s.filter(j=>!a.s.includes(j)),n=b.n-a.n;if(n===0){d.forEach(j=>safe.add(j));changed=true}else if(n===d.length){d.forEach(j=>mines.add(j));changed=true}}if(changed)break}
+if(!changed){const u=[];for(let i=0;i<w*h;i++)if(!open[i]&&!mines.has(i)&&!safe.has(i))u.push(i);const rest=m-mines.size;
+if(u.length&&(rest===0||rest===u.length)){u.forEach(j=>(rest?mines:safe).add(j));changed=true}}}
+return{safe:[...safe],mines:[...mines]}}
+function count(mine,w,h){return mine.map((_,i)=>nb(i,w,h).filter(j=>mine[j]).length)}
+function flood(i,w,h,num,open){const s=[i];while(s.length){const k=s.pop();if(open[k])continue;open[k]=true;if(!num[k])s.push(...nb(k,w,h))}}
+function solvable(mine,w,h,m,first){const num=count(mine,w,h),open=Array(w*h).fill(false);flood(first,w,h,num,open);
+for(;;){if(open.filter(Boolean).length===w*h-m)return true;const d=deduce(w,h,m,open,num);if(!d.safe.length)return false;d.safe.forEach(j=>flood(j,w,h,num,open))}}
+</script>
+<script>
+const $=id=>document.getElementById(id),L=[[9,9,10],[16,16,40],[30,16,99]],names=['Εύκολο','Μεσαίο','Δύσκολο'];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let S,cells=[],cur=0,flagMode=false,level=load('ms-level',0),noGuess=load('ms-ng',true),busy=false;
+function fresh(){let[w,h,m]=L[level];if(level===2&&innerWidth<700)[w,h]=[h,w];
+S={level,w,h,m,mine:null,num:null,open:Array(w*h).fill(false),flag:Array(w*h).fill(false),t:0,over:null,hinted:false,ng:false,boom:-1};cur=0;$('msg').textContent='Πάτα σε όποιο τετράγωνο θέλεις για να ξεκινήσεις.';build()}
+function build(){const b=$('board');b.textContent='';b.style.setProperty('--w',S.w);b.style.setProperty('--h',S.h);cells=[];
+for(let i=0;i<S.w*S.h;i++){const c=document.createElement('button');c.className='c';c.tabIndex=i===cur?0:-1;b.appendChild(c);cells.push(c);
+let timer,long=false;const stop=()=>clearTimeout(timer);
+c.onpointerdown=e=>{long=false;if(e.pointerType!=='mouse')timer=setTimeout(()=>{long=true;toggle(i);navigator.vibrate?.(30)},400)};
+c.onpointerup=c.onpointerleave=c.onpointercancel=stop;
+c.onclick=()=>{if(long){long=false;return}cur=i;flagMode&&!S.open[i]?toggle(i):reveal(i)};
+c.oncontextmenu=e=>{e.preventDefault();stop();if(!long)toggle(i);long=e.pointerType==='touch'}}
+draw()}
+function draw(){cells.forEach((c,i)=>{let t='',k='c';if(S.open[i]){k+=' o';if(S.num[i]){t=S.num[i];k+=' n'+t}}else if(S.flag[i])t=S.over==='lost'&&!S.mine[i]?'❌':'🚩';
+if(S.over==='lost'&&S.mine[i]&&!S.flag[i]){t='💣';k+=i===S.boom?' boom':' o'}
+if(c.className.replace(/ hm?$/,'')!==k||c.textContent!==String(t)){c.style.animationDelay=S.open[i]?Math.min(350,25*Math.hypot(i%S.w-cur%S.w,(i/S.w|0)-(cur/S.w|0)))+'ms':'';c.className=k;c.textContent=t}else c.className=k;
+c.setAttribute('aria-label',`Γραμμή ${(i/S.w|0)+1}, στήλη ${i%S.w+1}: ${S.open[i]?S.num[i]+' γύρω νάρκες':S.flag[i]?'σημαία':'κλειστό'}`)});
+$('left').textContent=S.m-S.flag.filter(Boolean).length;$('time').textContent=S.t;
+document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===level));
+$('ng').setAttribute('aria-pressed',noGuess);$('flagmode').setAttribute('aria-pressed',flagMode);
+const r=load('ms-best',{});$('best').textContent='🏆 Καλύτεροι χρόνοι: '+names.map((n,i)=>n+' '+(r[i]!=null?r[i]+'″':'–')).join(' · ')}
+function start(i){const{w,h,m}=S,end=performance.now()+2500;let mine=gen(w,h,m,i);
+if(noGuess){let ok=solvable(mine,w,h,m,i);while(!ok&&performance.now()<end){mine=gen(w,h,m,i);ok=solvable(mine,w,h,m,i)}S.ng=ok;
+$('msg').textContent=ok?'Αυτό το ταμπλό λύνεται μόνο με λογική.':'Δεν βρέθηκε ταμπλό χωρίς μαντεψιές, ίσως χρειαστεί τύχη.'}else $('msg').textContent='';
+S.mine=mine;S.num=count(mine,w,h)}
+function reveal(i){if(S.over||S.flag[i]||busy)return;
+if(!S.mine){busy=true;$('msg').textContent='Στήνω το ταμπλό…';setTimeout(()=>{busy=false;start(i);flood(i,S.w,S.h,S.num,S.open);finish()},30);return}
+let targets=[i];if(S.open[i]){const n=nb(i,S.w,S.h);if(n.filter(j=>S.flag[j]).length!==S.num[i])return;targets=n.filter(j=>!S.flag[j]&&!S.open[j])}
+for(const j of targets){if(S.mine[j]){S.over='lost';S.boom=j;$('msg').textContent='💥 Έσκασε! Πάτα «Νέο παιχνίδι».';fx(false);navigator.vibrate?.(200);break}flood(j,S.w,S.h,S.num,S.open)}
+finish()}
+function finish(){cells.forEach((c,i)=>{if(S.open[i])S.flag[i]=false});
+if(!S.over&&S.open.filter(Boolean).length===S.w*S.h-S.m){S.over='won';S.flag=S.mine.slice();let m=`🎉 Κέρδισες σε ${S.t}″!`;
+if(S.hinted)m+=' (με υπόδειξη, δεν μετράει στους χρόνους)';else{const r=load('ms-best',{});if(r[S.level]==null||S.t<r[S.level]){r[S.level]=S.t;save('ms-best',r);m+=' Νέο ρεκόρ!'}}$('msg').textContent=m;fx(true)}
+draw()}
+function fx(win){if(!win){const w=$('wrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');return}
+for(let i=0;i<90;i++){const p=document.createElement('i');p.className='fx';p.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 90% 62%);animation-delay:${Math.random()*.8}s`;document.body.appendChild(p);setTimeout(()=>p.remove(),3500)}}
+function toggle(i){if(S.over||S.open[i])return;S.flag[i]=!S.flag[i];draw()}
+function hint(){if(S.over)return;if(!S.mine){$('msg').textContent='Άνοιξε πρώτα ένα τετράγωνο.';return}
+draw();const d=deduce(S.w,S.h,S.m,S.open,S.num),s=d.safe.find(j=>!S.flag[j]),wrong=S.flag.findIndex((f,j)=>f&&!S.mine[j]),mn=d.mines.find(j=>!S.flag[j]);
+let j,cls,text;if(wrong>=0){j=wrong;cls='hm';text='Αυτή η σημαία είναι λάθος.'}else if(s!=null){j=s;cls='h';text='Το πράσινο τετράγωνο είναι ασφαλές.'}else if(mn!=null){j=mn;cls='hm';text='Στο πορτοκαλί τετράγωνο υπάρχει νάρκη.'}else{$('msg').textContent='Δεν βρίσκω σίγουρη κίνηση από όσα φαίνονται.';return}
+S.hinted=true;cells[j].classList.add(cls);cells[j].scrollIntoView({block:'nearest',inline:'nearest'});$('msg').textContent=text}
+$('board').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-S.w,ArrowDown:S.w}[e.key];
+if(d){e.preventDefault();const n=cur+d;if(n<0||n>=S.w*S.h||(Math.abs(d)===1&&(n/S.w|0)!==(cur/S.w|0)))return;cells[cur].tabIndex=-1;cur=n;cells[n].tabIndex=0;cells[n].focus()}
+else if(e.key.toLowerCase()==='f'||e.key.toLowerCase()==='φ'){const i=cells.indexOf(e.target);if(i>=0)toggle(i)}};
+$('levels').onclick=e=>{const l=e.target.dataset.l;if(l!=null){level=+l;save('ms-level',level);fresh()}};
+$('new').onclick=fresh;$('hint').onclick=hint;
+$('ng').onclick=()=>{noGuess=!noGuess;save('ms-ng',noGuess);fresh()};
+$('flagmode').onclick=()=>{flagMode=!flagMode;draw()};
+setInterval(()=>{if(S&&S.mine&&!S.over&&!document.hidden){S.t++;$('time').textContent=S.t}},1000);
+function boot(d){if(d&&d.S){S=d.S;level=S.level;build();$('msg').textContent=''}else fresh()}
+window.claude?.hot?.snapshot(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
