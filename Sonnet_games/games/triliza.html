@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Τρίλιζα</title>
+<meta name="claude:search" content="Παιχνίδι τρίλιζας (Tic-tac-toe) στα ελληνικά με νέον εμφάνιση, αντίπαλο υπολογιστή σε τρία επίπεδα ή δύο παίκτες, και σκορ.">
+<style>
+body{margin:0;min-height:100vh;box-sizing:border-box;padding:16px;text-align:center;color:#eef1ff;color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -10%,#3b2a7a,transparent 60%),radial-gradient(800px 500px at 100% 0,#0e5a78,transparent 55%),#0b0e1a}
+button{font:inherit;color:#eef1ff;background:#ffffff12;border:1px solid #ffffff2a;border-radius:999px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:linear-gradient(135deg,#7c5cff,#22b8d6);box-shadow:0 0 18px #7c5cff99}
+button:focus-visible{outline:2px solid #5ef2ff}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<style>h1{margin:0;font-size:34px;letter-spacing:3px;font-weight:900;background:linear-gradient(90deg,#5ef2ff,#b48bff,#ff7ac6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(90vw,360px);margin:auto}
+#board button{aspect-ratio:1;border-radius:20px;padding:0;font-size:60px;font-weight:800;line-height:1}
+#board .X{color:#5ef2ff;text-shadow:0 0 18px #5ef2ff}#board .O{color:#ff7ac6;text-shadow:0 0 18px #ff7ac6}
+#board .mark{animation:pop .25s}@keyframes pop{from{font-size:10px}}
+#board .win{background:#ffffff38;box-shadow:0 0 24px #ffd166;border-color:#ffd166}
+#msg,#score{font-weight:700;min-height:23px}</style>
+<h1>ΤΡΙΛΙΖΑ</h1>
+<div class="row" id="modes"><button data-m="0">Εύκολο</button><button data-m="1">Μέτριο</button><button data-m="2">Αήττητο</button><button data-m="3">2 παίκτες</button></div>
+<div class="row" id="msg" role="status"></div>
+<div id="board"></div>
+<div class="row" id="score"></div>
+<div class="row"><button id="new">Νέος γύρος</button></div>
+<style id="fit">body{padding:8px}h1{font-size:24px!important;margin:0!important}.row{margin:5px 0!important}p{margin:5px 0!important}#board{width:max(210px,min(92vw,calc(100vh - 270px),560px))}#board button{font-size:calc(min(92vw,100vh - 270px,560px)/6)}</style>
+<script>
+const $=i=>document.getElementById(i),W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let S={mode:1,b:Array(9).fill(''),turn:'X',starter:'O',score:{X:0,O:0,d:0}},wait;
+const line=b=>W.find(l=>b[l[0]]&&l.every(i=>b[i]===b[l[0]])),over=()=>line(S.b)||S.b.every(Boolean);
+const empty=b=>b.map((v,i)=>v?-1:i).filter(i=>i>=0),pick=a=>a[Math.random()*a.length|0];
+function mm(b,p){if(line(b))return-(empty(b).length+1);const e=empty(b);if(!e.length)return 0;let best=-99;for(const i of e){b[i]=p;best=Math.max(best,-mm(b,p==='X'?'O':'X'));b[i]=''}return best}
+function best(b){let v=-99,c=[];for(const i of empty(b)){b[i]='O';const s=-mm(b,'X');b[i]='';if(s>v){v=s;c=[i]}else if(s===v)c.push(i)}return pick(c)}
+const ai=()=>S.mode===2||(S.mode===1&&Math.random()<.65)?best(S.b):pick(empty(S.b));
+function play(i){if(S.b[i]||over())return;S.b[i]=S.turn;if(line(S.b))S.score[S.turn]++;else if(S.b.every(Boolean))S.score.d++;else S.turn=S.turn==='X'?'O':'X';draw(i);think()}
+function think(){clearTimeout(wait);if(S.mode<3&&S.turn==='O'&&!over())wait=setTimeout(()=>play(ai()),450)}
+function draw(last){const l=line(S.b),two=S.mode===3;[...$('board').children].forEach((c,i)=>{c.textContent=S.b[i];c.className=S.b[i]+(i===last?' mark':'')+(l?.includes(i)?' win':'');c.setAttribute('aria-label',`Θέση ${i+1}: ${S.b[i]||'κενή'}`)});
+$('msg').textContent=l?(two?`🎉 Κέρδισε το ${S.turn}!`:S.turn==='X'?'🎉 Κέρδισες!':'Κέρδισε ο υπολογιστής.'):S.b.every(Boolean)?'Ισοπαλία!':two?`Παίζει το ${S.turn}`:S.turn==='X'?'Σειρά σου (X)':'Σκέφτομαι…';
+$('score').textContent=`${two?'X':'Εσύ'} ${S.score.X} · ${two?'O':'Υπολογιστής'} ${S.score.O} · Ισοπαλίες ${S.score.d}`;
+document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===S.mode))}
+function round(){S.b=Array(9).fill('');S.starter=S.starter==='X'?'O':'X';S.turn=S.starter;draw();think()}
+for(let i=0;i<9;i++){const c=document.createElement('button');c.onclick=()=>{if(S.mode===3||S.turn==='X')play(i)};$('board').appendChild(c)}
+$('new').onclick=round;
+$('modes').onclick=e=>{const m=e.target.dataset.m;if(m==null)return;S.mode=+m;S.score={X:0,O:0,d:0};S.starter='O';round()};
+function boot(d){if(d&&d.S){S=d.S;draw();think()}else round()}
+window.claude?.hot?.snapshot(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>

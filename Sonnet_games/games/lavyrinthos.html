@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Κυνήγι στον Λαβύρινθο</title>
+<meta name="claude:search" content="Ρετρό arcade παιχνίδι στα ελληνικά: μαζεύεις κουκκίδες μέσα σε λαβύρινθο και ξεφεύγεις από τερατάκια.">
+<style>
+body{margin:0;min-height:100vh;box-sizing:border-box;padding:12px;text-align:center;color:#eef1ff;color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -10%,#3b2a7a,transparent 60%),radial-gradient(800px 500px at 100% 0,#0e5a78,transparent 55%),#0b0e1a}
+button{font:inherit;color:#eef1ff;background:#ffffff12;border:1px solid #ffffff2a;border-radius:999px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:linear-gradient(135deg,#7c5cff,#22b8d6);box-shadow:0 0 18px #7c5cff99}
+button:focus-visible{outline:2px solid #5ef2ff}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+h1{margin:0;font-size:30px;letter-spacing:2px;font-weight:900;background:linear-gradient(90deg,#5ef2ff,#b48bff,#ff7ac6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#msg{font-weight:700;min-height:23px}
+canvas{width:min(94vw,46vh,480px);border-radius:14px;border:2px solid #5ef2ff;box-shadow:0 0 40px #22b8d655;background:#05060d;touch-action:none;image-rendering:pixelated}#pad button{min-width:64px;font-size:20px;border-radius:14px;user-select:none;-webkit-user-select:none}body{font-family:ui-monospace,monospace}
+/* mouse and keyboard: no touch buttons needed, so the maze takes the height */
+@media (hover:hover) and (pointer:fine){#pad,p{display:none}h1{font-size:22px}.row{margin:6px 0}canvas{width:min(94vw,calc(100vh - 170px),820px);image-rendering:auto}}
+</style>
+</head>
+<body>
+<h1>ΚΥΝΗΓΙ ΣΤΟΝ ΛΑΒΥΡΙΝΘΟ</h1>
+<div id="info"></div><canvas id="cv" width="900" height="900" role="img" aria-label="Λαβύρινθος"></canvas><div id="msg" role="status"></div><div class="row"><button id="go">▶ Έναρξη</button></div><div class="row" id="pad"><button data-d="-1,0" aria-label="Αριστερά">◀</button><button data-d="0,-1" aria-label="Πάνω">▲</button><button data-d="0,1" aria-label="Κάτω">▼</button><button data-d="1,0" aria-label="Δεξιά">▶</button></div><p>Φάε όλες τις κουκκίδες. Οι μεγάλες σου δίνουν δύναμη να πιάσεις τα τερατάκια.</p>
+<style id="fit">body{padding:8px}h1{font-size:24px!important;margin:0!important}.row{margin:5px 0!important}p{margin:5px 0!important}canvas{width:max(220px,min(94vw,calc(100vh - 300px),480px))}p{font-size:13px}@media (hover:hover) and (pointer:fine){#pad,p{display:none}canvas{width:max(260px,min(94vw,calc(100vh - 170px),820px))}}</style>
+<script>
+const $=i=>document.getElementById(i);
+const g=$('cv').getContext('2d');g.scale(2,2);let S,run=false,raf,last;
+function stop(){run=false;cancelAnimationFrame(raf);$('go').textContent='▶ Έναρξη'}
+function play(){if(run)return;if(S.over)reset();run=true;last=null;$('msg').textContent='';$('go').textContent='⏸ Παύση';raf=requestAnimationFrame(tick)}
+function tick(t){if(!run)return;const dt=Math.min(.033,last?(t-last)/1000:0);last=t;update(dt);draw();if(run)raf=requestAnimationFrame(tick)}
+const resume=()=>{$('msg').textContent='⏸ Παύση'};
+const end=m=>{S.over=true;stop();$('msg').textContent=m+' Σκορ '+S.score};
+$('go').onclick=e=>{e.target.blur();if(run){stop();$('msg').textContent='⏸ Παύση'}else play()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run){stop();resume()}});
+const M=['###############','#*....#......*#','#.##.#.#.#.##.#','#.............#','#.##.##.##.##.#','#....#...#....#','####.#.#.#.####','.......#.......','####.#.#.#.####','#....#...#....#','#.##.##.##.##.#','#.............#','#.##.#.#.#.##.#','#*....#......*#','###############'];
+const wrap=x=>(x+15)%15,wall=(x,y)=>M[y][wrap(x)]==='#';
+const bot=(x,y,c)=>({x,y,hx:x,hy:y,px:x,py:y,c});
+function positions(){Object.assign(S,{p:[7,11],prev:[7,11],dir:[0,0],want:[0,0],bots:[bot(1,3,'#ff5d73'),bot(13,3,'#ffd166'),bot(7,5,'#b48bff'),bot(7,1,'#5ef2ff')],acc:0,n:0,power:0})}
+function fill(){S.dots=M.map((r,y)=>[...r].map((c,x)=>c==='#'||(x===7&&y===11)?0:c==='*'?2:1))}
+function reset(){stop();S={score:0,lives:3,level:1,over:false};fill();positions();$('msg').textContent='Πάτα Έναρξη ή μια κατεύθυνση.';draw()}
+const tickTime=()=>Math.max(.11,.15-S.level*.008);
+/* draw between the last cell and the current one, so movement glides; a tunnel wrap snaps */
+const glide=(from,to)=>{const t=run?Math.min(1,S.acc/tickTime()):1;return (Math.abs(to-from)>1?to:from+(to-from)*t)*30+15};
+function update(dt){S.acc+=dt;const T=tickTime();while(S.acc>=T&&run){S.acc-=T;step()}}
+function step(){S.n++;if(S.power)S.power--;S.prev=[...S.p];for(const b of S.bots){b.px=b.x;b.py=b.y}
+if(!wall(S.p[0]+S.want[0],S.p[1]+S.want[1]))S.dir=S.want;
+if(!wall(S.p[0]+S.dir[0],S.p[1]+S.dir[1]))S.p=[wrap(S.p[0]+S.dir[0]),S.p[1]+S.dir[1]];
+const[x,y]=S.p,d=S.dots[y][x];if(d){S.score+=d===2?50:10;if(d===2)S.power=35;S.dots[y][x]=0}
+if(hit())return;
+S.bots.forEach((b,i)=>{if((S.power&&S.n%2)||(!S.power&&(S.n+i)%5===0))return;
+let o=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,c])=>!wall(b.x+a,b.y+c));const f=o.filter(([a,c])=>b.x+a!==b.lx||b.y+c!==b.ly);if(f.length)o=f;
+const dist=([a,c])=>Math.abs(b.x+a-S.p[0])+Math.abs(b.y+c-S.p[1]);o.sort((u,v)=>(dist(u)-dist(v))*(S.power?-1:1));
+const m=Math.random()<[.75,.55,.4,.25][i]?o[0]:o[Math.random()*o.length|0];b.lx=b.x;b.ly=b.y;b.x=wrap(b.x+m[0]);b.y+=m[1]});
+if(hit())return;
+if(!S.dots.flat().some(Boolean)){S.level++;fill();positions();stop();$('msg').textContent='🎉 Επόμενη πίστα!'}}
+function hit(){for(const b of S.bots){const same=b.x===S.p[0]&&b.y===S.p[1],swap=b.x===S.prev[0]&&b.y===S.prev[1]&&b.px===S.p[0]&&b.py===S.p[1];if(!same&&!swap)continue;
+if(S.power){S.score+=200;Object.assign(b,{x:b.hx,y:b.hy,px:b.hx,py:b.hy})}else{S.lives--;if(!S.lives)end('💥 Τέλος!');else{positions();stop();$('msg').textContent='Σε έπιασαν! Πάτα Έναρξη.'}return true}}return false}
+function draw(){g.clearRect(0,0,450,450);M.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#'){g.fillStyle='#2f3a8f';g.beginPath();g.roundRect(x*30+1,y*30+1,28,28,7);g.fill()}else if(S.dots[y][x]){g.fillStyle='#ffe9a8';g.beginPath();g.arc(x*30+15,y*30+15,S.dots[y][x]===2?8:3.5,0,7);g.fill()}}));
+const px=glide(S.prev[0],S.p[0]),py=glide(S.prev[1],S.p[1]);g.fillStyle=S.power?'#ffffff':'#4ee59a';g.beginPath();g.roundRect(px-11,py-11,22,22,8);g.fill();g.fillStyle='#05060d';g.fillRect(px-6,py-4,4,6);g.fillRect(px+2,py-4,4,6);
+for(const b of S.bots){const x=glide(b.px,b.x),y=glide(b.py,b.y);g.fillStyle=S.power?'#5b6bd6':b.c;g.beginPath();g.arc(x,y+2,10,0,7);g.fill();g.beginPath();g.moveTo(x-10,y-2);g.lineTo(x-8,y-14);g.lineTo(x-2,y-7);g.moveTo(x+10,y-2);g.lineTo(x+8,y-14);g.lineTo(x+2,y-7);g.fill();g.fillStyle='#05060d';g.fillRect(x-5,y-2,3,4);g.fillRect(x+2,y-2,3,4);g.fillRect(x-4,y+6,8,2)}
+$('info').textContent=`Σκορ ${S.score} · Ζωές ${S.lives} · Πίστα ${S.level}`}
+function turn(x,y){if(S.over)return;S.want=[x,y];play()}
+addEventListener('keydown',e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(d){e.preventDefault();turn(...d)}});
+for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>turn(...b.dataset.d.split(',').map(Number));
+let sx,sy;$('cv').onpointerdown=e=>{sx=e.clientX;sy=e.clientY};$('cv').onpointerup=e=>{const x=e.clientX-sx,y=e.clientY-sy;if(Math.max(Math.abs(x),Math.abs(y))>20)Math.abs(x)>Math.abs(y)?turn(Math.sign(x),0):turn(0,Math.sign(y))};
+function start(d){if(d&&d.S){S=d.S;draw();resume()}else reset()}
+window.claude?.hot?.snapshot(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
