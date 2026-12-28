@@ -681,7 +681,10 @@ function fitCanvas() {
   if (S) draw();
 }
 new ResizeObserver(fitCanvas).observe(cv);
-let slowSum = 0, slowCount = 0;
+let slowSum = 0, slowCount = 0, trial = null, limit = 21;
+/* a slow screen is remembered until the browser closes, so the next game starts sharp */
+try { limit = +sessionStorage.getItem('hub-slow') || 21; } catch {}
+function setLimit(ms) { limit = ms; try { sessionStorage.setItem('hub-slow', ms); } catch {} }
 function watchSpeed(ms) {
   if (ms > 200) return;
   slowSum += ms;
@@ -689,7 +692,16 @@ function watchSpeed(ms) {
   const mean = slowSum / slowCount;
   slowSum = slowCount = 0;
   const floor = Math.min(1.3, devicePixelRatio || 1);
-  if (mean < 21 || sharp <= floor) return;
+  /* back at full speed: watch closely again */
+  if (mean < 21) { trial = null; if (limit > 21) setLimit(21); return; }
+  if (mean < limit) return;
+  if (sharp <= floor) {
+    /* everything was given up and it is still no faster: the screen itself is slow (30 Hz when saving power), so all of it comes back */
+    if (trial && mean > trial.mean * .9) { setLimit(mean * 1.3); globalThis.weak = trial.weak; box.density = trial.density; sharp = trial.sharp; fitCanvas(); }
+    trial = null;
+    return;
+  }
+  trial ??= { mean, sharp, density: box.density, weak: globalThis.weak };
   /* first the extra layers go, then some of the sharpness */
   box.density *= .7;
   if (!globalThis.weak) { globalThis.weak = true; return; }
@@ -881,10 +893,11 @@ function update(dt) {
   S.wing = Math.max(0, S.wing - dt * 3.4); S.safe -= dt;
   if (S.ready) { S.y = H * .42 + Math.sin(amb * 3) * 7; return; }
   const v = speed();
+  S.clock = (S.clock || 0) + dt; /* the columns sway by the time of the flight, which stands still in a pause */
   S.far += v * dt; S.vy = Math.min(520, S.vy + 1180 * dt); S.y += S.vy * dt;
   if (S.y < 16) { S.y = 16; S.vy = Math.max(0, S.vy); }
   for (const c of S.cols) {
-    c.x -= v * dt; if (c.sway) c.y = c.base + Math.sin(amb * 1.3 + c.p) * c.sway;
+    c.x -= v * dt; if (c.sway) c.y = c.base + Math.sin(S.clock * 1.3 + c.p) * c.sway;
     if (!c.done && c.x < BX - WIDE / 2) pass(c);
   }
   if (S.cols[0].x < -80) S.cols.shift();

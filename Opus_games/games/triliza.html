@@ -135,6 +135,9 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 #board.end button:not(.win) svg{opacity:.35}
 #msg{font-size:18px;min-height:26px}
 .x b{color:#62e8ff}.o b{color:#ff7ec8}
+/* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
+@media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
+@media (pointer:coarse) and (max-height:620px){.seg button,.row:has(.seg) button{min-height:38px}}
 </style>
 </head>
 <body>

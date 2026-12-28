@@ -153,6 +153,10 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
   #scene{flex:1 1 0;max-width:540px;min-width:0;height:auto;max-height:100%}
   #side{flex:1 1 0;max-width:520px;gap:16px}
 }
+/* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
+@media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
+@media (pointer:coarse) and (max-height:700px){.seg button,.row:has(.seg) button{min-height:38px}}
+@media (pointer:coarse) and (max-height:600px){.seg button,.row:has(.seg) button{min-height:30px}}
 </style>
 </head>
 <body>

@@ -148,6 +148,9 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 #cols button{padding:0;border:0;border-radius:14px;background:none;box-shadow:none;transform:none}
 #cols button:hover,#cols button:focus-visible{background:linear-gradient(#ffffff26,#ffffff0d);filter:none}
 #cols button:focus-visible{outline-offset:-3px}
+/* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
+@media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
+@media (pointer:coarse) and (max-height:620px){.seg button,.row:has(.seg) button{min-height:38px}}
 </style>
 </head>
 <body>
@@ -797,20 +800,48 @@ function search(b, p, depth, low, high) {
   }
   return any ? low : 0;
 }
-function choose() {
-  const open = ORDER.filter(c => drop(S.b, c) >= 0);
+function choose(board, level) {
+  const open = ORDER.filter(c => drop(board, c) >= 0);
   if (level === 0 && Math.random() < .3) return pick(open);
   const depth = [0, 2, 5][level], noise = [25, 8, 0][level];
   let top = -Infinity, best = open[0];
   for (const c of open) {
-    const b = S.b.slice(), i = drop(b, c);
+    const b = board.slice(), i = drop(b, c);
     b[i] = 2;
     const value = (wins(b, i) ? 99999 : -search(b, 1, depth, -99999, 99999)) + Math.random() * noise;
     if (value > top) { top = value; best = c; }
   }
   return best;
 }
-function think() { clearTimeout(wait); if (S.mode === 1 && S.p === 2 && !S.win && !full()) wait = setTimeout(() => move(choose()), 480); }
+/* the thinking happens in a worker, so the page never stands still; without one it is done right here */
+let helper = null, asked = 0;
+const onAnswer = {};
+function noHelper() { helper?.terminate(); helper = false; for (const id in onAnswer) { const { b, l, done } = onAnswer[id]; delete onAnswer[id]; done(choose(b, l)); } }
+function getHelper() {
+  if (helper !== null) return helper;
+  try {
+    const code = `const FOURS=${JSON.stringify(FOURS)},ORDER=${JSON.stringify(ORDER)},WORTH=${JSON.stringify(WORTH)},pick=${pick},drop=${drop},LINES_AT=FOURS.length&&Array.from({length:42},(_,i)=>FOURS.filter(l=>l.includes(i))),wins=${wins};${rate}${search}${choose}onmessage=e=>postMessage({id:e.data.id,c:choose(e.data.b,e.data.l)})`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    helper = new Worker(url);
+    helper.onmessage = e => { const q = onAnswer[e.data.id]; delete onAnswer[e.data.id]; q?.done(e.data.c); };
+    helper.onerror = noHelper;
+  } catch { helper = false; }
+  return helper;
+}
+function ask(b, l, done) {
+  const h = getHelper();
+  if (!h) return done(choose(b, l));
+  const id = ++asked;
+  onAnswer[id] = { b, l, done };
+  h.postMessage({ id, b, l });
+}
+let turnNo = 0;
+function think() {
+  clearTimeout(wait);
+  const no = ++turnNo, game = S;
+  /* an answer that comes after a new round has begun is thrown away */
+  if (S.mode === 1 && S.p === 2 && !S.win && !full()) wait = setTimeout(() => ask(S.b.slice(), level, c => { if (no === turnNo && game === S) move(c); }), 480);
+}
 
 /* ---------- drawing ---------- */
 function draw() {
