@@ -150,6 +150,10 @@ header,.row,.stats{max-width:980px}
   .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
   body:has(.frame),body:has(.frame) *{touch-action:none}
 }
+/* the question before a new game */
+.ask{margin:auto;width:min(340px,88vw);padding:22px 20px;border-radius:22px;border:1.5px solid color-mix(in srgb,var(--a) 55%,transparent);background:linear-gradient(#262d4af7,#0e1122fa);color:#fff;text-align:center;box-shadow:0 24px 70px #000c}
+.ask::backdrop{background:#0009}
+.ask strong{font-size:20px}.ask p{margin:8px 0 18px;line-height:1.4}.ask div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.ask button{min-height:46px;padding:8px 18px;font-size:16px}
 </style>
 </head>
 <body>
@@ -675,6 +679,23 @@ function palm(c, x, y, tall, lean, color) {
 function dress(rules) { const s = document.createElement('style'); s.textContent = Object.entries(rules).map(([where, art]) => `${where}{background-image:url(${art.toDataURL()})}`).join('\n'); document.head.append(s); }
 </script>
 <script>
+/* one question before something is thrown away */
+function ask(title, text, yes, act) {
+  document.querySelector('dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'ask';
+  d.innerHTML = '<strong></strong><p></p><div><button class="no">Όχι, συνέχισε</button><button class="big yes"></button></div>';
+  d.querySelector('strong').textContent = title; d.querySelector('p').textContent = text; d.querySelector('.yes').textContent = yes;
+  d.querySelector('.no').onclick = () => d.close();
+  d.querySelector('.yes').onclick = () => { d.close(); act(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.addEventListener('keydown', e => e.stopPropagation());
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+  tone(520, .08, { volume: .04 });
+}
+const asking = () => !!document.querySelector('dialog[open]');
 /* ---------- the boards ----------
    a slot is [column, row, floor]; half steps are allowed. a digit in a picture is the number of floors at that place.
    every board has a tall shape for a phone held upright and a wide one for every other screen */
@@ -818,7 +839,7 @@ function win() {
   say(`🎉 Σκορ ${S.score}${record ? ', νέο ρεκόρ!' : ` · Ρεκόρ ${stats.best}`} · Καλύτερος χρόνος ${clock(stats.times[id])}`);
   const game = S; setTimeout(() => { if (S === game) { celebrate('Μπράβο!', `${id} σε ${clock(S.time)}`, ['#ffd27a', '#ff6a4d', '#6fe0b4', '#fff']); buzz([30, 60, 30, 60, 90]); } }, calm ? 0 : 520);
 }
-setInterval(() => { if (S?.began && !S.won && !document.hidden) { S.time++; setText('time', clock(S.time)); if (S.time % 10 === 0) keep(); } }, 1000);
+setInterval(() => { if (S?.began && !S.won && !document.hidden && !asking()) { S.time++; setText('time', clock(S.time)); if (S.time % 10 === 0) keep(); } }, 1000);
 addEventListener('pagehide', () => { if (S) keep(); });
 
 /* ---------- pictures ----------
@@ -1058,9 +1079,10 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyH') hint(); else if (e.code === 'KeyZ') undo(); else if (e.code === 'KeyN' && S.won) deal();
 });
 BOARDS.forEach((b, i) => { const el = document.createElement('button'); el.textContent = b.name; el.dataset.b = i; $('boards').append(el); });
-$('boards').onclick = e => { const b = e.target.dataset.b; if (b == null) return; board = +b; save('mj-board', board); whoosh(); deal(); };
+$('boards').onclick = e => { const b = e.target.dataset.b; if (b == null || +b === board && S.began && !S.won) return; fresh(() => { board = +b; save('mj-board', board); whoosh(); deal(); }); };
+const fresh = act => S.began && !S.won ? ask('Νέα παρτίδα;', 'Αυτή που παίζεις τώρα θα χαθεί.', 'Ναι, νέα', act) : act();
 const press = (id, act) => { $(id).onclick = e => { if (e.detail) e.currentTarget.blur(); act(); }; };
-press('undo', undo); press('hint', hint); press('mix', shuffle); press('mix2', shuffle); press('new', () => { whoosh(); deal(); });
+press('undo', undo); press('hint', hint); press('mix', shuffle); press('mix2', shuffle); press('new', () => fresh(() => { whoosh(); deal(); }));
 /* the lamp: tiles that cannot be taken yet are a little darker */
 function showLamp() { $('light').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 2h-5.200c0-.8-.3-1.500-.9-2z"/>' + (lamp ? '' : '<path d="M3 3l18 18" stroke="#ff7b8e" stroke-width="2.6"/>') + '</svg>'; $('light').title = lamp ? 'Όλα τα πλακίδια φωτεινά' : 'Σκίασε όσα δεν παίρνονται'; $('light').setAttribute('aria-label', $('light').title); $('light').setAttribute('aria-pressed', lamp); $('light').classList.toggle('mute', !lamp); }
 press('light', () => { lamp = !lamp; save('mj-lamp', lamp); showLamp(); paint(); tone(lamp ? 880 : 440, .06, { volume: .04 }); });

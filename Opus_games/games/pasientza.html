@@ -151,6 +151,10 @@ header,.row,#table{max-width:980px}
   .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
   body:has(.frame),body:has(.frame) *{touch-action:none}
 }
+/* the question before a new game */
+.ask{margin:auto;width:min(340px,88vw);padding:22px 20px;border-radius:22px;border:1.5px solid color-mix(in srgb,var(--a) 55%,transparent);background:linear-gradient(#262d4af7,#0e1122fa);color:#fff;text-align:center;box-shadow:0 24px 70px #000c}
+.ask::backdrop{background:#0009}
+.ask strong{font-size:20px}.ask p{margin:8px 0 18px;line-height:1.4}.ask div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.ask button{min-height:46px;padding:8px 18px;font-size:16px}
 </style>
 </head>
 <body>
@@ -676,9 +680,26 @@ function palm(c, x, y, tall, lean, color) {
 function dress(rules) { const s = document.createElement('style'); s.textContent = Object.entries(rules).map(([where, art]) => `${where}{background-image:url(${art.toDataURL()})}`).join('\n'); document.head.append(s); }
 </script>
 <script>
+/* one question before something is thrown away */
+function ask(title, text, yes, act) {
+  document.querySelector('dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'ask';
+  d.innerHTML = '<strong></strong><p></p><div><button class="no">Όχι, συνέχισε</button><button class="big yes"></button></div>';
+  d.querySelector('strong').textContent = title; d.querySelector('p').textContent = text; d.querySelector('.yes').textContent = yes;
+  d.querySelector('.no').onclick = () => d.close();
+  d.querySelector('.yes').onclick = () => { d.close(); act(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.addEventListener('keydown', e => e.stopPropagation());
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+  tone(520, .08, { volume: .04 });
+}
+const asking = () => !!document.querySelector('dialog[open]');
 /* ---------- the pack: card = suit * 13 + rank - 1; suits: spades, hearts, diamonds, clubs ---------- */
 const suit = c => c / 13 | 0, rank = c => c % 13 + 1, red = c => suit(c) === 1 || suit(c) === 2;
-const NAMES = ['Άσος', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Βαλές', 'Ντάμα', 'Ρήγας'], SUITS = ['μπαστούνι', 'κούπα', 'καρό', 'σπαθί'], MARK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const NAMES = ['Άσος', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Βαλές', 'Ντάμα', 'Ρήγας'], TO = NAMES.map((n, i) => ({ 0: 'στον Άσο', 10: 'στον Βαλέ', 11: 'στην Ντάμα', 12: 'στον Ρήγα' })[i] ?? 'στο ' + n), SUITS = ['μπαστούνι', 'κούπα', 'καρό', 'σπαθί'], MARK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 /* piles: s stock, w waste, f0-f3 foundations, t0-t6 columns */
 const PILES = ['s', 'w', 'f0', 'f1', 'f2', 'f3', 't0', 't1', 't2', 't3', 't4', 't5', 't6'], COLS = PILES.slice(6), ENDS = PILES.slice(2, 6);
 let S, past = [], take = load('kl-take', 1), stats = load('kl-stats', { wins: 0, best: 0, time: 0 }), auto = 0, flying = 0;
@@ -767,7 +788,7 @@ function hint() {
   if (S.won || auto) return;
   for (const el of document.querySelectorAll('.hint')) el.classList.remove('hint');
   const m = useful()[0]; chime(880, { volume: .04, length: .3 });
-  if (m) { m[0].forEach(c => replay(cards[c], 'hint')); const t = topOf(m[1]); replay(t == null ? spots[m[1]] : cards[t], 'hint'); say(`${NAMES[rank(m[0][0]) - 1]} ${SUITS[suit(m[0][0])]}: ${m[1][0] === 'f' ? 'πάει πάνω' : t == null ? 'πάει στην άδεια στήλη' : 'πάει στο ' + NAMES[rank(t) - 1] + ' ' + SUITS[suit(t)]}.`); }
+  if (m) { m[0].forEach(c => replay(cards[c], 'hint')); const t = topOf(m[1]); replay(t == null ? spots[m[1]] : cards[t], 'hint'); say(`${NAMES[rank(m[0][0]) - 1]} ${SUITS[suit(m[0][0])]}: ${m[1][0] === 'f' ? 'πάει πάνω' : t == null ? 'πάει στην άδεια στήλη' : 'πάει ' + TO[rank(t) - 1] + ' ' + SUITS[suit(t)]}.`); }
   else if ([...reachable()].some(c => [...ENDS, ...COLS].some(p => fits([c], p)))) { const c = topOf('s'); replay(c == null ? spots.s : cards[c], 'hint'); say('Τράβα φύλλο από την τράπουλα.'); }
   else say('Δεν βρίσκω άλλη χρήσιμη κίνηση. Δοκίμασε «Πίσω» ή νέα παρτίδα.');
   setTimeout(() => { for (const el of document.querySelectorAll('.hint')) el.classList.remove('hint'); }, 2700);
@@ -787,7 +808,7 @@ function win() {
   setTimeout(() => { if (S.won) { celebrate('Κέρδισες!', 'Σε ' + clock(S.time), ['#ffd98a', '#ff6b7d', '#7fe0b0', '#fff']); if (!calm) cascade(); } }, 350);
 }
 const clock = s => (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'), say = t => { $('msg').textContent = t; };
-setInterval(() => { if (S?.began && !S.won && !document.hidden) { S.time++; setText('time', clock(S.time)); } }, 1000);
+setInterval(() => { if (S?.began && !S.won && !document.hidden && !asking()) { S.time++; setText('time', clock(S.time)); } }, 1000);
 
 /* the cards jump off the piles and bounce away, each leaving its trail */
 function stopFlying() { cancelAnimationFrame(flying); flying = 0; $('fly').style.display = 'none'; for (const el of cards) el.style.visibility = ''; }
@@ -990,9 +1011,10 @@ function drop(e, cancelled) {
   const place1 = bestPlace(q.run); if (place1) move(q.run, place1); else { for (const c of q.run) replay(cards[c], 'no'); tone(170, .08, { type: 'square', volume: .02 }); }
 }
 addEventListener('pointerup', e => drop(e)); addEventListener('pointercancel', e => drop(e, true));
-$('undo').onclick = undo; $('hint').onclick = hint; $('new').onclick = e => { if (e.detail) e.currentTarget.blur(); whoosh(); deal(); };
+const fresh = act => S.began && !S.won ? ask('Νέα παρτίδα;', 'Αυτή που παίζεις τώρα θα χαθεί.', 'Ναι, νέα', act) : act();
+$('undo').onclick = undo; $('hint').onclick = hint; $('new').onclick = e => { if (e.detail) e.currentTarget.blur(); fresh(() => { whoosh(); deal(); }); };
 $('finish').onclick = () => { if (!auto) { auto = 1; finishAll(); draw(); } };
-$('draws').onclick = e => { const n = +e.target.dataset.n; if (!n) return; e.target.blur(); take = n; save('kl-take', n); whoosh(); deal(); };
+$('draws').onclick = e => { const n = +e.target.dataset.n; if (!n) return; e.target.blur(); if (n === take && S.began && !S.won) return; fresh(() => { take = n; save('kl-take', n); whoosh(); deal(); }); };
 addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return; if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' || e.code === 'Backspace') { e.preventDefault(); undo(); } else if (e.ctrlKey || e.metaKey) return; else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) turnStock(); } else if (e.code === 'KeyH') hint(); });
 addEventListener('pointerdown', () => { if (S?.won && flying && performance.now()) { /* a touch ends the show */ if ($('fly').style.display === 'block' && !$('fly').dataset.hold) stopFlying(); } }, true);
 /* a game that was left in the middle goes on from there, with its last 40 moves to take back */

@@ -736,7 +736,7 @@ scenery({
 }
 
 /* cells are numbered 0-41 from the top left; 1 = red, 2 = yellow (the computer) */
-let S, mode = load('c4-mode', 2), level = load('c4-level', 1), wait, aim = 3;
+let S, first = 1, mode = load('c4-mode', 2), level = load('c4-level', 1), wait, aim = 3;
 let score = { 1: 0, 2: 0 };
 const FOURS = [];
 for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
@@ -750,7 +750,9 @@ const myTurn = () => !S.win && !full() && (S.mode === 2 || S.p === 1);
 
 function reset() {
   clearTimeout(wait);
-  S = { b: Array(42).fill(0), p: 1, win: null, mode };
+  /* the two take turns at going first */
+  if (S?.b.some(Boolean)) first = 3 - first;
+  S = { b: Array(42).fill(0), p: first, win: null, mode };
   /* the old counters fall out through the bottom */
   $('fall').textContent = '';
   if (!calm && $('discs').children.length) {
@@ -760,6 +762,7 @@ function reset() {
   }
   $('discs').textContent = '';
   draw();
+  think();
 }
 function move(c) {
   const i = drop(S.b, c);
@@ -817,10 +820,53 @@ function search(b, p, depth, low, high) {
   }
   return any ? low : 0;
 }
+/* the hard level: looks as far ahead as it can in a moment. every line of four keeps its own count, so a position is worth something without counting again */
+function deep(board, time = 420) {
+  const b = board.slice(), end = performance.now() + time, high = Array.from({ length: 7 }, (_, c) => drop(b, c)), mine = LINES_AT.map((_, i) => LINES_AT[i].map(l => FOURS.indexOf(l)));
+  const one = new Int8Array(69), two = new Int8Array(69); let sum = 0, free = 0, nodes = 0, late = false;
+  const worth = l => one[l] && two[l] ? 0 : two[l] ? WORTH[two[l]] ?? 0 : -(WORTH[one[l]] ?? 0);
+  const put = (i, p, d) => { const n = p === 2 ? two : one; let won = false; for (const l of mine[i]) { sum -= worth(l); n[l] += d; sum += worth(l); if (n[l] === 4) won = true; } return won; };
+  b.forEach((p, i) => { if (p) put(i, p, 1); else free++; });
+  /* value for the one who is to move */
+  const look = (p, depth, low, top) => {
+    if (!(++nodes & 1023) && performance.now() > end) late = true;
+    if (late || !free) return 0;
+    if (!depth) return p === 2 ? sum : -sum;
+    for (const c of ORDER) {
+      const i = high[c]; if (i < 0) continue;
+      const won = put(i, p, 1); high[c] = i - 7; free--;
+      const v = won ? 10000 + depth : -look(3 - p, depth - 1, -top, -low);
+      put(i, p, -1); high[c] = i; free++;
+      if (v > low) low = v;
+      if (low >= top) break;
+    }
+    return low;
+  };
+  let order = ORDER.filter(c => high[c] >= 0), answer = [order[0]];
+  /* a first move with some variety */
+  if (free > 40) return pick([2, 3, 3, 3, 4]);
+  for (let depth = 1; depth <= free + 1 && !late; depth++) {
+    const values = []; let best = -99999;
+    for (const c of order) {
+      const i = high[c], won = put(i, 2, 1); high[c] = i - 7; free--;
+      /* moves that are as good as the best one are measured exactly, so one of them can be picked by chance */
+      const v = won ? 99999 : -look(1, depth - 1, -99999, -(best - 4));
+      put(i, 2, -1); high[c] = i; free++;
+      if (late) break;
+      values.push([c, v]); if (v > best) best = v;
+    }
+    if (late) break;
+    values.sort((x, y) => y[1] - x[1]); order = values.map(v => v[0]);
+    const near = Math.abs(best) > 5000 ? 0 : 3; answer = values.filter(v => v[1] >= best - near).map(v => v[0]);
+    if (Math.abs(best) > 5000) break;
+  }
+  return pick(answer);
+}
 function choose(board, level) {
+  if (level === 2) return deep(board);
   const open = ORDER.filter(c => drop(board, c) >= 0);
   if (level === 0 && Math.random() < .3) return pick(open);
-  const depth = [0, 2, 5][level], noise = [25, 8, 0][level];
+  const depth = [0, 2][level], noise = [25, 8][level];
   let top = -Infinity, best = open[0];
   for (const c of open) {
     const b = board.slice(), i = drop(b, c);
@@ -837,7 +883,7 @@ function noHelper() { helper?.terminate(); helper = false; for (const id in onAn
 function getHelper() {
   if (helper !== null) return helper;
   try {
-    const code = `const FOURS=${JSON.stringify(FOURS)},ORDER=${JSON.stringify(ORDER)},WORTH=${JSON.stringify(WORTH)},pick=${pick},drop=${drop},LINES_AT=FOURS.length&&Array.from({length:42},(_,i)=>FOURS.filter(l=>l.includes(i))),wins=${wins};${rate}${search}${choose}onmessage=e=>postMessage({id:e.data.id,c:choose(e.data.b,e.data.l)})`;
+    const code = `const FOURS=${JSON.stringify(FOURS)},ORDER=${JSON.stringify(ORDER)},WORTH=${JSON.stringify(WORTH)},pick=${pick},drop=${drop},LINES_AT=FOURS.length&&Array.from({length:42},(_,i)=>FOURS.filter(l=>l.includes(i))),wins=${wins};${rate}${search}${deep}${choose}onmessage=e=>postMessage({id:e.data.id,c:choose(e.data.b,e.data.l)})`;
     const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     helper = new Worker(url);
     helper.onmessage = e => { const q = onAnswer[e.data.id]; delete onAnswer[e.data.id]; q?.done(e.data.c); };
@@ -889,7 +935,7 @@ for (let c = 0; c < 7; c++) {
   $('cols').appendChild(b);
 }
 $('new').onclick = e => { if (e.detail) e.currentTarget.blur(); reset(); };
-function setMode(m) { mode = m; save('c4-mode', m); score = { 1: 0, 2: 0 }; reset(); }
+function setMode(m) { mode = m; save('c4-mode', m); score = { 1: 0, 2: 0 }; S = null; first = 1; reset(); }
 $('m1').onclick = () => setMode(1);
 $('m2').onclick = () => setMode(2);
 $('levels').onclick = e => { const l = e.target.dataset.l; if (l == null) return; level = +l; save('c4-level', level); setMode(1); };

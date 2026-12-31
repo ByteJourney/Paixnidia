@@ -166,6 +166,10 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
   body:has(.frame),body:has(.frame) *{touch-action:none}
   body>#pad:not(#bg){grid-row:7/-1;align-self:end}
 }
+/* three, two, one after a pause */
+#count{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none}
+#count b{font:900 clamp(90px,30vmin,190px)/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #0008;paint-order:stroke fill;text-shadow:0 5px 0 var(--b),0 0 44px #000;animation:count .6s both}
+@keyframes count{0%{transform:scale(1.7);opacity:0}30%{transform:none;opacity:1}80%{opacity:1}100%{transform:scale(.8);opacity:.2}}
 </style>
 </head>
 <body>
@@ -695,11 +699,11 @@ function dress(rules) { const s = document.createElement('style'); s.textContent
 <script>
 /* ---------- shared engine for the canvas games ---------- */
 const cv = $('cv'), g = cv.getContext('2d', { alpha: false }), W = +cv.dataset.w, H = +cv.dataset.h, frame = document.querySelector('.frame');
-let S, run = false, frameId = 0, lastTime = 0, amb = 0, endedAt = -1e9;
+let S, run = false, frameId = 0, lastTime = 0, amb = 0, endedAt = -1e9, counting = 0, paused = false;
 /* the best score is read from the browser's storage once, not in every frame */
 let bests = {};
 const bestOf = (key, fallback = 0) => bests[key] ??= load(key, fallback);
-globalThis.playing = () => run;
+globalThis.playing = () => run || counting > 0;
 
 /* sharp on every screen: the canvas has as many pixels as it really covers, up to a limit.
    if the device cannot keep up, sharpness and sparks give way first */
@@ -831,40 +835,69 @@ const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
 function drawPauseButton() {
   if (!$('pause')) return;
-  $('pause').innerHTML = run ? PAUSE : PLAY;
-  $('pause').setAttribute('aria-label', run ? 'Παύση' : 'Παίξε');
+  $('pause').innerHTML = run || counting ? PAUSE : PLAY;
+  $('pause').setAttribute('aria-label', run || counting ? 'Παύση' : 'Παίξε');
 }
 function showPanel(title, text, action) {
-  run = false;
+  run = paused = false; stopCount();
   $('ptitle').textContent = title;
   $('msg').textContent = text;
   $('go').textContent = action;
   $('panel').hidden = false;
   drawPauseButton();
 }
-function play() {
-  if (run) return;
-  /* a finger or a key that was still down when the game ended must not start the next one */
-  if (S.over && performance.now() - endedAt < 700) return;
-  if (S.over) reset();
+/* after a pause: three, two, one, so the hands are ready */
+function stopCount() { clearTimeout(counting); counting = 0; $('count')?.remove(); }
+function countdown(n) {
+  stopCount();
+  if (!n) return begin();
+  const el = document.createElement('div');
+  el.id = 'count'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<b>${n}</b>`;
+  frame.append(el);
+  tone(n > 1 ? 440 : 660, .1, { volume: .06 });
+  counting = setTimeout(() => countdown(n - 1), 600);
+}
+function begin() {
   run = true;
   lastTime = 0;
   slowSum = slowCount = 0;
-  $('panel').hidden = true;
-  if ($('go').dataset.outside) $('go').textContent = 'Παύση';
   drawPauseButton();
-  muffle(false);
   whoosh(.05);
   wake();
 }
-function pause() { if (run) { showPanel('Παύση', '', '▶ Συνέχεια'); muffle(true); } }
-const toggle = () => run ? pause() : play();
+function play() {
+  if (run || counting) return;
+  /* a finger or a key that was still down when the game ended must not start the next one */
+  if (S.over && performance.now() - endedAt < 700) return;
+  if (S.over) reset();
+  const back = paused;
+  paused = false;
+  $('panel').hidden = true;
+  if ($('go').dataset.outside) $('go').textContent = 'Παύση';
+  muffle(false);
+  if (back) { countdown(3); drawPauseButton(); } else begin();
+}
+function pause() { if (run || counting) { showPanel('Παύση', '', '▶ Συνέχεια'); paused = true; muffle(true); } }
+const toggle = () => run || counting ? pause() : play();
+/* the best score, also of a game that is left in the middle. each game says where it keeps it: globalThis.bestKey */
+const readBest = (key, slot) => { const saved = load(key, slot == null ? 0 : [0, 0, 0]); return (slot == null ? saved : saved[slot]) || 0; };
+function writeBest(key, slot) { if (slot == null) save(key, S.score); else { const saved = load(key, [0, 0, 0]); saved[slot] = S.score; save(key, saved); } }
+let kept = null; /* a game whose score was already written, and the best before it */
+function keepBest() {
+  if (!S || S.over || !globalThis.bestKey) return;
+  const [key, slot] = bestKey(), old = readBest(key, slot);
+  if (!(S.score > old)) return;
+  if (kept?.game !== S) kept = { game: S, old };
+  writeBest(key, slot);
+}
+globalThis.leaving = keepBest;
+addEventListener('pagehide', keepBest);
 /* keep the best score and end the game; slot is for games with one record per speed */
-function finish(title, bestKey, slot) {
+function finish(title, key, slot) {
   S.over = true; endedAt = performance.now(); bests = {};
-  const saved = load(bestKey, slot == null ? 0 : [0, 0, 0]), old = (slot == null ? saved : saved[slot]) || 0, record = S.score > old;
+  const old = kept?.game === S ? kept.old : readBest(key, slot), record = S.score > old;
   if (record) {
-    if (slot == null) save(bestKey, S.score); else { saved[slot] = S.score; save(bestKey, saved); }
+    writeBest(key, slot);
     sky.later(.5, () => { confetti(); fireworks(phone ? 3 : 6); });
     [784, 988, 1175, 1568].forEach((f, i) => chime(f, { wait: .7 + i * .1 }));
   }
@@ -885,7 +918,7 @@ function hearts(n, max = 3) {
 $('go').onclick = e => { e.stopPropagation(); e.currentTarget.blur(); toggle(); };
 $('panel').onclick = play;
 if ($('pause')) $('pause').onclick = e => { e.currentTarget.blur(); toggle(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); keepBest(); } });
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.target.tagName === 'BUTTON') return;
   if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'Space' && !globalThis.ownSpace)) { e.preventDefault(); toggle(); }
@@ -912,7 +945,7 @@ function build() {
   const n = Math.min(COLS * ROWS === 165 ? 58 : 48, 34 + S.level * 3), crates = free.splice(0, n);
   for (const [x, y] of crates) S.map[y][x] = 2;
   /* a good share of gifts early on, so the first level already feels strong */
-  const kinds = ['bomb', 'fire', 'bomb', 'fire', 'speed', 'fire', 'bomb', 'shield', S.lives < 3 ? 'life' : 'speed', 'fire']; kinds.slice(0, S.level < 3 ? 8 : 7).forEach((k, i) => { S.hidden[crates[i]] = k; });
+  const kinds = ['bomb', 'fire', 'bomb', 'fire', 'speed', 'fire', S.lives < 3 ? 'life' : 'bomb', 'shield']; kinds.slice(0, S.level < 3 ? 8 : 7).forEach((k, i) => { S.hidden[crates[i]] = k; });
   const far = free.filter(([x, y]) => x + y > 7), many = Math.min(9, 2 + S.level);
   for (let i = 0; i < many && far.length; i++) { const [x, y] = far.pop(), kind = S.level < 2 ? 0 : S.level < 3 ? (i < 2 ? 0 : 1) : i % 4 === 3 || S.level > 5 && i % 2 ? 2 : i % 2; S.beasts.push({ x, y, dx: 0, dy: 0, k: 0, kind, p: Math.random() * 6 }); }
   dirty = true;
@@ -1183,7 +1216,7 @@ addEventListener('keyup', e => { const i = held.indexOf(e.code); if (i >= 0) hel
 addEventListener('blur', () => { held.length = 0; stick = null; lever(); });
 const lever = () => { const el = $('stick'); el.classList.toggle('on', !!stick && stick.moved); if (stick) { const n = Math.hypot(stick.dx, stick.dy), k = n > 42 ? 42 / n : 1; el.style.transform = `translate(${stick.x}px,${stick.y}px)`; el.firstChild.style.transform = `translate(${stick.dx * k}px,${stick.dy * k}px)`; } };
 addEventListener('pointerdown', e => {
-  if (e.button || e.target.closest('button') || !run) return;
+  if (e.button || e.target.closest('button') || !run && !counting) return;
   if (e.pointerType === 'mouse') { if (e.target.closest('.frame')) drop(); return; }
   stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, moved: false }; lever();
 });
@@ -1198,6 +1231,7 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (s
 $('bomb').onpointerdown = e => { $('bomb').classList.add('held'); drop(); };
 $('bomb').onpointerup = $('bomb').onpointercancel = $('bomb').onpointerleave = () => $('bomb').classList.remove('held');
 $('bomb').onclick = e => { if (!e.detail) drop(); }; $('bomb').oncontextmenu = e => e.preventDefault();
+globalThis.bestKey = () => ['bo-best'];
 function boot(d) { if (d?.S?.v === 1 && d.S.map?.length === ROWS && d.S.map[0].length === COLS) { S = d.S; dirty = true; draw(); showPanel(S.over ? 'Τέλος!' : 'Παύση', S.over ? 'Σκορ ' + S.score : '', S.over ? '↻ Ξανά' : '▶ Συνέχεια'); } else reset(); }
 window.claude?.hot?.snapshot(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});

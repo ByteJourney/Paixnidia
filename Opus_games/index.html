@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Παιχνίδια με Opus</title>
+<title>Τα Παιχνίδια μου</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -78,7 +78,7 @@ iframe{flex:1;min-height:0;border:0;width:100%}
 </style>
 </head>
 <body>
-<header><h1>Παιχνίδια με Opus</h1><div class="tools"><button id="snd" class="icon"></button></div></header>
+<header><h1>Τα Παιχνίδια μου</h1><div class="tools"><button id="snd" class="icon"></button></div></header>
 <nav id="menu" aria-label="Παιχνίδια"></nav>
 <div id="play" hidden><a href="#menu">← Όλα τα παιχνίδια</a><iframe id="f" title="Παιχνίδι"></iframe></div>
 <div id="veil" aria-hidden="true"></div>
@@ -724,7 +724,7 @@ function route() {
   const id = location.hash.slice(1), game = GAMES.find(g => g[0] === id), frame = document.createElement('iframe');
   const lift = game ? curtain(game) : null;
   $('play').hidden = !game;
-  document.title = game ? game[1] : 'Παιχνίδια με Opus';
+  document.title = game ? game[1] : 'Τα Παιχνίδια μου';
   frame.id = 'f';
   frame.title = game ? game[1] : 'Παιχνίδι';
   globalThis.asleep = !!game;
@@ -736,6 +736,8 @@ function route() {
     frame.onload = () => { frame.focus(); lift(); };
     last = id;
   }
+  /* a game that is left in the middle writes down its score first */
+  try { $('f').contentWindow?.leaving?.(); } catch {}
   /* taking the frame away also ends the sound of the game */
   $('f').replaceWith(frame);
   if (!game) {

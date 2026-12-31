@@ -177,6 +177,10 @@ h1{background-image:linear-gradient(95deg,#fff,#fff3b8 45%,#fff 50%,#fff 55%,#ff
   h1{font-size:12.5px;letter-spacing:0}header{gap:4px}.tools{gap:4px}
 }
 @media (pointer:coarse) and (min-height:640px){#flagmode,#hint{min-height:40px}}
+/* the question before a new game */
+.ask{margin:auto;width:min(340px,88vw);padding:22px 20px;border-radius:22px;border:1.5px solid color-mix(in srgb,var(--a) 55%,transparent);background:linear-gradient(#262d4af7,#0e1122fa);color:#fff;text-align:center;box-shadow:0 24px 70px #000c}
+.ask::backdrop{background:#0009}
+.ask strong{font-size:20px}.ask p{margin:8px 0 18px;line-height:1.4}.ask div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.ask button{min-height:46px;padding:8px 18px;font-size:16px}
 </style>
 </head>
 <body>
@@ -725,6 +729,23 @@ function solvable(mine,w,h,m,first){const num=count(mine,w,h),open=Array(w*h).fi
 for(;;){if(open.filter(Boolean).length===w*h-m)return true;const d=deduce(w,h,m,open,num);if(!d.safe.length)return false;d.safe.forEach(j=>flood(j,w,h,num,open))}}
 </script>
 <script>
+/* one question before something is thrown away */
+function ask(title, text, yes, act) {
+  document.querySelector('dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'ask';
+  d.innerHTML = '<strong></strong><p></p><div><button class="no">Όχι, συνέχισε</button><button class="big yes"></button></div>';
+  d.querySelector('strong').textContent = title; d.querySelector('p').textContent = text; d.querySelector('.yes').textContent = yes;
+  d.querySelector('.no').onclick = () => d.close();
+  d.querySelector('.yes').onclick = () => { d.close(); act(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.addEventListener('keydown', e => e.stopPropagation());
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+  tone(520, .08, { volume: .04 });
+}
+const asking = () => !!document.querySelector('dialog[open]');
 /* ---------- music and scenery ---------- */
 setSong({
   bpm: 72, chords: 'Dm9 Bbmaj7 Fmaj9 C6 Dm9 Gm7 Bbmaj7 Asus4', order: ['pad sub bell', 'pad sub bell tune', 'pad sub drops', 'pad sub bell drops tune'],
@@ -986,13 +1007,14 @@ $('board').onkeydown = e => {
     cells[cur].tabIndex = -1; cur = n; cells[n].tabIndex = 0; cells[n].focus();
   } else if (e.code === 'KeyF') { const i = cells.indexOf(e.target); if (i >= 0) toggle(i); }
 };
-$('levels').onclick = e => { const l = e.target.dataset.l; if (l != null) { level = +l; save('ms-level', level); fresh(); } };
-$('new').onclick = fresh;
+const anew = act => S.mine && !S.over ? ask('Νέα παρτίδα;', 'Αυτή που παίζεις τώρα θα χαθεί.', 'Ναι, νέα', act) : act();
+$('levels').onclick = e => { const l = e.target.dataset.l; if (l == null || +l === level && S.mine && !S.over) return; anew(() => { level = +l; save('ms-level', level); fresh(); }); };
+$('new').onclick = () => anew(fresh);
 $('hint').onclick = hint;
-$('ng').onclick = () => { noGuess = !noGuess; save('ms-ng', noGuess); fresh(); };
+$('ng').onclick = () => anew(() => { noGuess = !noGuess; save('ms-ng', noGuess); fresh(); });
 $('flagmode').innerHTML = FLAG + ' Σημαία';
 $('flagmode').onclick = () => { flagMode = !flagMode; draw(); };
-setInterval(() => { if (S?.mine && !S.over && !document.hidden) { S.t++; setText('time', S.t); } }, 1000);
+setInterval(() => { if (S?.mine && !S.over && !document.hidden && !asking()) { S.t++; setText('time', S.t); } }, 1000);
 /* a board that was left in the middle waits for you */
 const store = () => { if (S) save('ms-game', S.mine && !S.over ? S : null); };
 const whole = o => { const n = o?.w * o?.h; return !!LEVELS[o?.level] && !o.over && n > 0 && ['mine', 'num', 'open', 'flag'].every(k => Array.isArray(o[k]) && o[k].length === n) && o.mine.filter(Boolean).length === o.m && !o.open.some((v, i) => v && o.mine[i]); };
