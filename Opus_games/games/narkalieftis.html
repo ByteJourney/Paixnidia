@@ -161,6 +161,22 @@ h1{background-image:linear-gradient(95deg,#fff,#fff3b8 45%,#fff 50%,#fff 55%,#ff
 /* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
 @media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
 @media (pointer:coarse) and (max-height:620px){.seg button,.row:has(.seg) button{min-height:38px}}
+/* the small buttons at the top feel a finger a little outside their edge */
+@media (pointer:coarse){.icon{position:relative}.icon::before{content:'';position:absolute;inset:-7px -3px}}
+/* a phone lying on its side: the board fills the left, everything else stands in a column on the right */
+@media (orientation:landscape) and (max-height:479px){
+  body{min-height:0;display:grid;grid-template:repeat(8,auto)/minmax(0,1fr) minmax(224px,36%);gap:0 12px;padding:5px 10px}
+  body>:not(#bg,#stick,canvas,.showcase,.beam){grid-column:2;min-width:0;align-self:center;justify-self:center}
+  body>main.stage:not(#bg){grid-area:1/1/-1/2;width:100%;align-self:stretch;height:calc(100vh - 10px);height:calc(100dvh - 10px)}
+  header{width:100%}h1{font-size:16px}
+  .row,.stats{width:100%;flex-wrap:wrap;gap:4px}.row .row,.row .stats{flex:none}.stat{padding:2px 8px;font-size:12px}.stat b{font-size:14px}
+  .row button,.seg button{padding:4px 7px;font-size:12.5px;white-space:nowrap}#ng{padding:2px 6px;height:34px;width:78px;white-space:normal;line-height:1.08;font-size:11.5px}
+  #msg{font-size:13px}#help,.help,#best:not(b){display:none}
+  .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
+  body:has(.frame),body:has(.frame) *{touch-action:none}
+  h1{font-size:12.5px;letter-spacing:0}header{gap:4px}.tools{gap:4px}
+}
+@media (pointer:coarse) and (min-height:640px){#flagmode,#hint{min-height:40px}}
 </style>
 </head>
 <body>
@@ -862,6 +878,7 @@ function draw() {
   for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === level);
   $('ng').setAttribute('aria-pressed', noGuess);
   $('flagmode').setAttribute('aria-pressed', flagMode);
+  clearTimeout(storing); storing = setTimeout(store, 250);
   const r = load('ms-best', {});
   $('best').textContent = '🏆 ' + NAMES.map((n, i) => `${n} ${r[i] != null ? r[i] + '″' : '–'}`).join(' · ');
 }
@@ -937,6 +954,7 @@ function finishMove() {
   }
   draw();
 }
+let storing = 0;
 function toggle(i) {
   if (S.over || S.open[i]) return;
   S.flag[i] = !S.flag[i];
@@ -975,7 +993,12 @@ $('ng').onclick = () => { noGuess = !noGuess; save('ms-ng', noGuess); fresh(); }
 $('flagmode').innerHTML = FLAG + ' Σημαία';
 $('flagmode').onclick = () => { flagMode = !flagMode; draw(); };
 setInterval(() => { if (S?.mine && !S.over && !document.hidden) { S.t++; setText('time', S.t); } }, 1000);
-function boot(d) { if (d?.S?.open) { S = d.S; level = S.level; build(); say(''); } else fresh(); }
+/* a board that was left in the middle waits for you */
+const store = () => { if (S) save('ms-game', S.mine && !S.over ? S : null); };
+const whole = o => { const n = o?.w * o?.h; return !!LEVELS[o?.level] && !o.over && n > 0 && ['mine', 'num', 'open', 'flag'].every(k => Array.isArray(o[k]) && o[k].length === n) && o.mine.filter(Boolean).length === o.m && !o.open.some((v, i) => v && o.mine[i]); };
+addEventListener('pagehide', store);
+document.addEventListener('visibilitychange', () => { if (document.hidden) store(); });
+function boot(d) { const old = load('ms-game', null); if (d?.S?.open || whole(old)) { S = d?.S?.open ? d.S : old; level = S.level; build(); say(d?.S?.open ? '' : 'Συνεχίζεις από εκεί που έμεινες.'); } else fresh(); }
 window.claude?.hot?.snapshot(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>

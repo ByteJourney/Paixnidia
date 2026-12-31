@@ -137,6 +137,20 @@ header,.row,#table{max-width:980px}
 /* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
 @media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
 @media (pointer:coarse) and (max-height:620px){.seg button,.row:has(.seg) button{min-height:38px}}
+/* the small buttons at the top feel a finger a little outside their edge */
+@media (pointer:coarse){.icon{position:relative}.icon::before{content:'';position:absolute;inset:-7px -3px}}
+/* a phone lying on its side: the board fills the left, everything else stands in a column on the right */
+@media (orientation:landscape) and (max-height:479px){
+  body{min-height:0;display:grid;grid-template:repeat(8,auto)/minmax(0,1fr) minmax(224px,36%);gap:0 12px;padding:5px 10px}
+  body>:not(#bg,#stick,canvas,.showcase,.beam){grid-column:2;min-width:0;align-self:center;justify-self:center}
+  body>main.stage:not(#bg){grid-area:1/1/-1/2;width:100%;align-self:stretch;height:calc(100vh - 10px);height:calc(100dvh - 10px)}
+  header{width:100%}h1{font-size:16px}
+  .row,.stats{width:100%;flex-wrap:wrap;gap:4px}.row .row,.row .stats{flex:none}.stat{padding:2px 8px;font-size:12px}.stat b{font-size:14px}
+  .row button,.seg button{padding:4px 7px;font-size:12.5px;white-space:nowrap}#ng{padding:2px 6px;height:34px;width:78px;white-space:normal;line-height:1.08;font-size:11.5px}
+  #msg{font-size:13px}#help,.help,#best:not(b){display:none}
+  .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
+  body:has(.frame),body:has(.frame) *{touch-action:none}
+}
 </style>
 </head>
 <body>
@@ -892,7 +906,7 @@ function measure() {
   const k = Math.min(3, Math.max(1.5, devicePixelRatio || 1)); if (at.painted !== at.w + '/' + k) { at.painted = at.w + '/' + k; faces.forEach((f, id) => paintFace(f, id, at.w, at.h, k)); }
   for (const p of PILES) put(spots[p], ...spot(p));
 }
-let rest = 0;
+let rest = 0, storing = 0;
 function draw(dealing, moved) {
   for (const p of PILES) S.p[p].forEach((c, i) => {
     const el = cards[c], down = !S.up[c];
@@ -905,6 +919,7 @@ function draw(dealing, moved) {
   });
   clearTimeout(rest); if (moved) rest = setTimeout(() => { for (const p of PILES) S.p[p].forEach((c, i) => { cards[c].style.zIndex = i + 1; }); }, 260);
   spots.s.style.zIndex = 0;
+  if (dealing !== true) { clearTimeout(storing); storing = setTimeout(store, 250); }
   setText('score', S.score); setText('moves', S.moves); setText('time', clock(S.time)); setText('wins', stats.wins);
   $('undo').disabled = !past.length || S.won; $('finish').hidden = !ready() || !!auto; $('msg').hidden = !$('finish').hidden;
   for (const b of $('draws').children) b.setAttribute('aria-pressed', +b.dataset.n === take);
@@ -980,7 +995,18 @@ $('finish').onclick = () => { if (!auto) { auto = 1; finishAll(); draw(); } };
 $('draws').onclick = e => { const n = +e.target.dataset.n; if (!n) return; e.target.blur(); take = n; save('kl-take', n); whoosh(); deal(); };
 addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return; if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' || e.code === 'Backspace') { e.preventDefault(); undo(); } else if (e.ctrlKey || e.metaKey) return; else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) turnStock(); } else if (e.code === 'KeyH') hint(); });
 addEventListener('pointerdown', () => { if (S?.won && flying && performance.now()) { /* a touch ends the show */ if ($('fly').style.display === 'block' && !$('fly').dataset.hold) stopFlying(); } }, true);
-function start(d) { measure(); if (d?.S?.v === 1) { S = d.S; draw(); } else deal(); new ResizeObserver(() => { measure(); if (S) draw(); }).observe($('table')); }
+/* a game that was left in the middle goes on from there, with its last 40 moves to take back */
+const store = () => { if (S) save('kl-game', S.won || !S.began ? null : { S, past: past.slice(-40) }); };
+function goOn(o) {
+  if (o?.S?.v !== 1 || o.S.won || !Array.isArray(o.past)) return false;
+  const all = PILES.flatMap(p => o.S.p?.[p] ?? []).sort((a, b) => a - b);
+  if (all.length !== 52 || all.some((c, i) => c !== i)) return false;
+  S = o.S; past = o.past; take = S.take; draw(); say('Συνεχίζεις από εκεί που έμεινες.');
+  return true;
+}
+addEventListener('pagehide', store);
+document.addEventListener('visibilitychange', () => { if (document.hidden) store(); });
+function start(d) { measure(); if (d?.S?.v === 1) { S = d.S; draw(); } else if (!goOn(load('kl-game', null))) deal(); new ResizeObserver(() => { measure(); if (S) draw(); }).observe($('table')); }
 window.claude?.hot?.snapshot(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>

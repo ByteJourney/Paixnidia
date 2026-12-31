@@ -142,6 +142,22 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 #keys .act{grid-column:span 4;font-size:16px}
 #keys .act.enter{color:#10131f;background:linear-gradient(135deg,var(--a),var(--b))!important}
 #msg{min-height:22px}
+/* the small buttons at the top feel a finger a little outside their edge */
+@media (pointer:coarse){.icon{position:relative}.icon::before{content:'';position:absolute;inset:-7px -3px}}
+/* a phone lying on its side: the board fills the left, everything else stands in a column on the right */
+@media (orientation:landscape) and (max-height:479px){
+  body{min-height:0;display:grid;grid-template:repeat(8,auto)/minmax(0,1fr) minmax(224px,36%);gap:0 12px;padding:5px 10px}
+  body>:not(#bg,#stick,canvas,.showcase,.beam){grid-column:2;min-width:0;align-self:center;justify-self:center}
+  body>main.stage:not(#bg){grid-area:1/1/-1/2;width:100%;align-self:stretch;height:calc(100vh - 10px);height:calc(100dvh - 10px)}
+  header{width:100%}h1{font-size:16px}
+  .row,.stats{width:100%;flex-wrap:wrap;gap:4px}.row .row,.row .stats{flex:none}.stat{padding:2px 8px;font-size:12px}.stat b{font-size:14px}
+  .row button,.seg button{padding:4px 7px;font-size:12.5px;white-space:nowrap}#ng{padding:2px 6px;height:34px;width:78px;white-space:normal;line-height:1.08;font-size:11.5px}
+  #msg{font-size:13px}#help,.help,#best:not(b){display:none}
+  .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
+  body:has(.frame),body:has(.frame) *{touch-action:none}
+  body{grid-template-columns:minmax(0,1fr) minmax(0,55%)}
+  #keys button{height:clamp(38px,13vh,50px)}
+}
 </style>
 </head>
 <body>
@@ -722,8 +738,11 @@ function reset() {
   tense = false;
   if (!calm && $('grid').children.length) [...document.querySelectorAll('.t')].forEach((t, i) => t.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 300, delay: (i % 5 + (i / 5 | 0)) * 28, fill: 'backwards' }));
   $('msg').textContent = '';
-  draw();
+  draw(); keep();
 }
+/* a word that was left in the middle waits for you */
+const keep = () => save('wd-game', over() ? null : { w: S.w, rows: S.rows });
+const goOn = o => WORDS.includes(o?.w) && Array.isArray(o.rows) && o.rows.length > 0 && o.rows.length < 6 && o.rows.every(r => typeof r === 'string' && r.length === 5 && r !== o.w);
 function score(guess, word) {
   const result = Array(5).fill('x'), left = {};
   for (let i = 0; i < 5; i++) if (guess[i] === word[i]) result[i] = 'g'; else left[word[i]] = (left[word[i]] || 0) + 1;
@@ -748,6 +767,7 @@ function refuse(text) { $('msg').textContent = text; replay($('grid').children[S
 function submit() {
   S.rows.push(S.cur);
   S.cur = '';
+  keep();
   const row = S.rows.length - 1, wait = calm ? 0 : 1150;
   locked = true;
   if (won()) { stats.wins++; stats.streak++; stats.top = Math.max(stats.top, stats.streak); save('wd-stats', stats); }
@@ -800,7 +820,7 @@ for (const k of [...ALPHABET, 'DEL', 'OK']) {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Enter') {
-    if (e.target.id === 'new' || e.target.id === 'snd') return;
+    if (e.target.closest?.('header')) return;
     e.preventDefault();
     if (e.repeat) return;
     over() && !locked ? reset() : press('OK');
@@ -808,7 +828,7 @@ addEventListener('keydown', e => {
   else { const l = norm(e.key); if (l.length === 1 && ALPHABET.includes(l)) press(l); }
 });
 $('new').onclick = e => { if (e.detail) e.currentTarget.blur(); reset(); };
-function start(d) { if (d?.S?.w) { S = d.S; draw(); } else reset(); }
+function start(d) { const old = load('wd-game', null); if (d?.S?.w) { S = d.S; draw(); } else if (goOn(old)) { S = { ...old, cur: '' }; tense = S.rows.length === 5; draw(); $('msg').textContent = 'Συνεχίζεις από εκεί που έμεινες.'; } else reset(); }
 window.claude?.hot?.snapshot(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>

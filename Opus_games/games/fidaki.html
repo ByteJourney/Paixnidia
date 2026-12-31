@@ -149,6 +149,21 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 /* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
 @media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
 @media (pointer:coarse) and (max-height:620px){.seg button,.row:has(.seg) button{min-height:38px}}
+/* the small buttons at the top feel a finger a little outside their edge */
+@media (pointer:coarse){.icon{position:relative}.icon::before{content:'';position:absolute;inset:-7px -3px}}
+/* a phone lying on its side: the board fills the left, everything else stands in a column on the right */
+@media (orientation:landscape) and (max-height:479px){
+  body{min-height:0;display:grid;grid-template:repeat(8,auto)/minmax(0,1fr) minmax(224px,36%);gap:0 12px;padding:5px 10px}
+  body>:not(#bg,#stick,canvas,.showcase,.beam){grid-column:2;min-width:0;align-self:center;justify-self:center}
+  body>main.stage:not(#bg){grid-area:1/1/-1/2;width:100%;align-self:stretch;height:calc(100vh - 10px);height:calc(100dvh - 10px)}
+  header{width:100%}h1{font-size:16px}
+  .row,.stats{width:100%;flex-wrap:wrap;gap:4px}.row .row,.row .stats{flex:none}.stat{padding:2px 8px;font-size:12px}.stat b{font-size:14px}
+  .row button,.seg button{padding:4px 7px;font-size:12.5px;white-space:nowrap}#ng{padding:2px 6px;height:34px;width:78px;white-space:normal;line-height:1.08;font-size:11.5px}
+  #msg{font-size:13px}#help,.help,#best:not(b){display:none}
+  .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
+  body:has(.frame),body:has(.frame) *{touch-action:none}
+  body>#pad:not(#bg){grid-row:5/-1;align-self:end}#pad button{height:52px}
+}
 </style>
 </head>
 <body>
@@ -680,7 +695,10 @@ function dress(rules) { const s = document.createElement('style'); s.textContent
 <script>
 /* ---------- shared engine for the canvas games ---------- */
 const cv = $('cv'), g = cv.getContext('2d', { alpha: false }), W = +cv.dataset.w, H = +cv.dataset.h, frame = document.querySelector('.frame');
-let S, run = false, frameId = 0, lastTime = 0, amb = 0;
+let S, run = false, frameId = 0, lastTime = 0, amb = 0, endedAt = -1e9;
+/* the best score is read from the browser's storage once, not in every frame */
+let bests = {};
+const bestOf = (key, fallback = 0) => bests[key] ??= load(key, fallback);
 globalThis.playing = () => run;
 
 /* sharp on every screen: the canvas has as many pixels as it really covers, up to a limit.
@@ -826,6 +844,8 @@ function showPanel(title, text, action) {
 }
 function play() {
   if (run) return;
+  /* a finger or a key that was still down when the game ended must not start the next one */
+  if (S.over && performance.now() - endedAt < 700) return;
   if (S.over) reset();
   run = true;
   lastTime = 0;
@@ -841,7 +861,7 @@ function pause() { if (run) { showPanel('Παύση', '', '▶ Συνέχεια'
 const toggle = () => run ? pause() : play();
 /* keep the best score and end the game; slot is for games with one record per speed */
 function finish(title, bestKey, slot) {
-  S.over = true;
+  S.over = true; endedAt = performance.now(); bests = {};
   const saved = load(bestKey, slot == null ? 0 : [0, 0, 0]), old = (slot == null ? saved : saved[slot]) || 0, record = S.score > old;
   if (record) {
     if (slot == null) save(bestKey, S.score); else { saved[slot] = S.score; save(bestKey, saved); }
@@ -1077,7 +1097,7 @@ function draw() {
   });
   drawFx();
   setText('score', S.score);
-  setText('best', Math.max(S.score, load('sn-best', [0, 0, 0])[speed] ?? 0));
+  setText('best', Math.max(S.score, bestOf('sn-best', [0, 0, 0])[speed] ?? 0));
 }
 /* the head and the tail glide between cells, everything else follows the same path; corners are rounded */
 let facing = 0, faceAt = 0;

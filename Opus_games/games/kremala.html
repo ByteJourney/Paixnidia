@@ -160,6 +160,25 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 @media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
 @media (pointer:coarse) and (max-height:700px){.seg button,.row:has(.seg) button{min-height:38px}}
 @media (pointer:coarse) and (max-height:600px){.seg button,.row:has(.seg) button{min-height:30px}}
+/* the small buttons at the top feel a finger a little outside their edge */
+@media (pointer:coarse){.icon{position:relative}.icon::before{content:'';position:absolute;inset:-7px -3px}}
+/* a phone lying on its side: the board fills the left, everything else stands in a column on the right */
+@media (orientation:landscape) and (max-height:479px){
+  body{min-height:0;display:grid;grid-template:repeat(8,auto)/minmax(0,1fr) minmax(224px,36%);gap:0 12px;padding:5px 10px}
+  body>:not(#bg,#stick,canvas,.showcase,.beam){grid-column:2;min-width:0;align-self:center;justify-self:center}
+  body>main.stage:not(#bg){grid-area:1/1/-1/2;width:100%;align-self:stretch;height:calc(100vh - 10px);height:calc(100dvh - 10px)}
+  header{width:100%}h1{font-size:16px}
+  .row,.stats{width:100%;flex-wrap:wrap;gap:4px}.row .row,.row .stats{flex:none}.stat{padding:2px 8px;font-size:12px}.stat b{font-size:14px}
+  .row button,.seg button{padding:4px 7px;font-size:12.5px;white-space:nowrap}#ng{padding:2px 6px;height:34px;width:78px;white-space:normal;line-height:1.08;font-size:11.5px}
+  #msg{font-size:13px}#help,.help,#best:not(b){display:none}
+  .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
+  body:has(.frame),body:has(.frame) *{touch-action:none}
+  body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1.25fr);gap:4px 12px}
+  body>header{grid-area:1/1!important}body>.stats{grid-area:1/2!important}body>.row{grid-area:2/1/3/3!important;flex-wrap:nowrap}
+  body>#game{grid-area:3/1/4/3!important;align-self:stretch;flex-direction:row;gap:14px;justify-content:center}
+  #scene{flex:1 1 0;min-width:0;height:auto;max-height:100%}#side{flex:1.25 1 0;gap:4px}#keys{gap:4px}#keys button{height:clamp(33px,11vh,42px)}#own{display:none}
+}
+@media (pointer:coarse) and (min-height:640px){#side .row button,#own input{min-height:38px}}
 </style>
 </head>
 <body>
