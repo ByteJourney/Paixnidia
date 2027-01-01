@@ -1,0 +1,38 @@
+{
+  "id": "./",
+  "name": "Τα Παιχνίδια μου",
+  "short_name": "Παιχνίδια",
+  "description": "Δεκαοκτώ μικρά παιχνίδια στα ελληνικά, και χωρίς ίντερνετ.",
+  "lang": "el",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#090b1e",
+  "theme_color": "#090b1e",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
