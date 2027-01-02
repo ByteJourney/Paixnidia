@@ -170,15 +170,32 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 #dim.wait{animation:throb .5s infinite alternate}#dim.wait.later{animation:none}
 .deep #bg canvas{visibility:hidden}
 .deep #grid{background:none;box-shadow:none;border-color:transparent}.deep .t{opacity:0!important}
+/* ---------- «?»: how the game is played ---------- */
+#how{position:relative;border-radius:50%;width:36px;height:36px;border:0;font-size:21px;font-weight:900;line-height:1;color:#10131f;text-shadow:0 1px 0 #fff8;background:linear-gradient(#ffffff80,#fff0 52%,#0000001f),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 3px 0 #0007,0 0 16px color-mix(in srgb,var(--a) 50%,transparent),inset 0 1.5px 0 #ffffffb0}
+#how.fresh::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--a);pointer-events:none;animation:how 1.9s ease-out infinite}
+@keyframes how{from{transform:scale(.9);opacity:.95}70%,to{transform:scale(1.75);opacity:0}}
+@media (max-width:600px){#how{width:33px;height:33px;font-size:19px}.tools{gap:5px;align-items:center}}
+@media (orientation:landscape) and (max-height:479px){#how,.tools .icon{width:31px;height:31px}#how{font-size:18px}.tools{gap:4px;align-items:center}header h1{font-size:14px;line-height:1.1}}
 </style>
 </head>
 <body>
-<header><h1>Βρες τη Λέξη</h1><div class="tools"><button id="dim" class="icon" aria-pressed="false">3D</button><button id="new">Νέα λέξη</button><button id="snd" class="icon"></button></div></header>
+<header><h1>Βρες τη Λέξη</h1><div class="tools"><button id="how" class="icon" aria-label="Πώς παίζεται" title="Πώς παίζεται">?</button><button id="dim" class="icon" aria-pressed="false">3D</button><button id="new">Νέα λέξη</button><button id="snd" class="icon"></button></div></header>
 <div class="stats"><span class="stat">Νίκες <b id="wins">0</b></span><span class="stat">Σερί <b id="streak">0</b></span><span class="stat">Καλύτερο σερί <b id="top">0</b></span></div>
 <p id="help"><span><i class="g"></i>σωστή θέση</span><span><i class="y"></i>υπάρχει αλλού</span><span><i class="x"></i>δεν υπάρχει</span></p>
 <main class="stage"><div id="grid"></div></main>
 <div id="msg" role="status"></div>
 <div id="keys"></div>
+<script>
+/* «?» brings the card with the instructions (odigies.js) at the first touch. while the card is open no key reaches the game */
+{
+  const b = document.getElementById('how'); let file;
+  const fetch1 = () => file ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL((location.protocol === 'about:' ? 'games/' : '') + 'odigies.js', document.baseURI); s.onload = ok; s.onerror = () => { file = null; s.remove(); no(); }; document.head.append(s); });
+  let seen = true; try { seen = !!localStorage.getItem('hub-how'); } catch {} b.classList.toggle('fresh', !seen);
+  b.onpointerenter = b.onpointerdown = () => fetch1().catch(() => {});
+  b.onclick = () => { b.blur(); b.classList.remove('fresh'); try { localStorage.setItem('hub-how', '1'); } catch {} fetch1().then(() => showHow('lexi'), () => { b.title = 'Χρειάζεται ίντερνετ την πρώτη φορά'; }); };
+  addEventListener('keydown', e => { if (document.querySelector('.how[open]')) e.stopImmediatePropagation(); }, true);
+}
+</script>
 <script>
 /* ---------- shared helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -787,7 +804,7 @@ let S, locked = false, timer, typed = [];
 function reset() {
   clearTimeout(timer);
   locked = false; typed = [];
-  const recent = load('wd-recent', []), w = pick(WORDS.filter(w => !recent.includes(w)));
+  const recent = [].concat(load('wd-recent', [])), w = pick(WORDS.filter(w => !recent.includes(w)));
   save('wd-recent', [...recent, w].slice(-150));
   S = { w, rows: [], cur: '' };
   tense = false;

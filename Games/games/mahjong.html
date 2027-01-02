@@ -162,10 +162,16 @@ header,.row,.stats{max-width:980px}
 #dim.wait{animation:throb .5s infinite alternate}#dim.wait.later{animation:none}
 .deep #bg canvas{visibility:hidden}
 .deep #cv{opacity:0}
+/* ---------- «?»: how the game is played ---------- */
+#how{position:relative;border-radius:50%;width:36px;height:36px;border:0;font-size:21px;font-weight:900;line-height:1;color:#10131f;text-shadow:0 1px 0 #fff8;background:linear-gradient(#ffffff80,#fff0 52%,#0000001f),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 3px 0 #0007,0 0 16px color-mix(in srgb,var(--a) 50%,transparent),inset 0 1.5px 0 #ffffffb0}
+#how.fresh::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--a);pointer-events:none;animation:how 1.9s ease-out infinite}
+@keyframes how{from{transform:scale(.9);opacity:.95}70%,to{transform:scale(1.75);opacity:0}}
+@media (max-width:600px){#how{width:33px;height:33px;font-size:19px}.tools{gap:5px;align-items:center}}
+@media (orientation:landscape) and (max-height:479px){#how,.tools .icon{width:31px;height:31px}#how{font-size:18px}.tools{gap:4px;align-items:center}header h1{font-size:14px;line-height:1.1}}
 </style>
 </head>
 <body>
-<header><h1>Μαχ Τζονγκ</h1><div class="tools"><button id="dim" class="icon" aria-pressed="false">3D</button><button id="light" class="icon"></button><button id="snd" class="icon"></button></div></header>
+<header><h1>Μαχ Τζονγκ</h1><div class="tools"><button id="how" class="icon" aria-label="Πώς παίζεται" title="Πώς παίζεται">?</button><button id="dim" class="icon" aria-pressed="false">3D</button><button id="light" class="icon"></button><button id="snd" class="icon"></button></div></header>
 <div class="row">
   <div class="seg" id="boards"></div>
   <div class="row"><button id="undo">↶ Πίσω</button><button id="hint">Υπόδειξη</button><button id="mix">Ανακάτεμα</button><button id="new">Νέο</button></div>
@@ -174,6 +180,17 @@ header,.row,.stats{max-width:980px}
 <main class="stage"><div id="table" tabindex="0" role="application" aria-label="Ταμπλό Μαχ Τζονγκ. Βελάκια για μετακίνηση, Enter για επιλογή, H για υπόδειξη, Z για πίσω."><canvas id="cv" aria-hidden="true"></canvas><i class="mark" id="over"></i><i class="mark" id="tip1"></i><i class="mark" id="tip2"></i><i class="mark" id="key"></i><div id="stuck" hidden><div><strong>Δεν υπάρχει άλλο ζευγάρι</strong><button id="mix2" class="big">Ανακάτεμα</button></div></div></div></main>
 <p id="msg" role="status"></p>
 <canvas id="fly" aria-hidden="true"></canvas>
+<script>
+/* «?» brings the card with the instructions (odigies.js) at the first touch. while the card is open no key reaches the game */
+{
+  const b = document.getElementById('how'); let file;
+  const fetch1 = () => file ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL((location.protocol === 'about:' ? 'games/' : '') + 'odigies.js', document.baseURI); s.onload = ok; s.onerror = () => { file = null; s.remove(); no(); }; document.head.append(s); });
+  let seen = true; try { seen = !!localStorage.getItem('hub-how'); } catch {} b.classList.toggle('fresh', !seen);
+  b.onpointerenter = b.onpointerdown = () => fetch1().catch(() => {});
+  b.onclick = () => { b.blur(); b.classList.remove('fresh'); try { localStorage.setItem('hub-how', '1'); } catch {} fetch1().then(() => showHow('mahjong'), () => { b.title = 'Χρειάζεται ίντερνετ την πρώτη φορά'; }); };
+  addEventListener('keydown', e => { if (document.querySelector('.how[open]')) e.stopImmediatePropagation(); }, true);
+}
+</script>
 <script>
 /* ---------- shared helpers ---------- */
 const $ = id => document.getElementById(id);

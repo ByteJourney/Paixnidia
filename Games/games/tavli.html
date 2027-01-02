@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Τάβλι</title>
+<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" href="../icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="claude:search" content="Ελληνικό τάβλι: πόρτες, πλακωτό και φεύγα, με αντίπαλο τον υπολογιστή σε τρία επίπεδα ή δύο παίκτες στην ίδια οθόνη. Για κινητό και υπολογιστή.">
+<style>
+:root{--bg0:#1a0d08;--bg1:#7a3f1e;--bg2:#0f4a44;--a:#ffd58a;--b:#d9752f}
+/* ---------- shared look ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{height:100%;background:var(--bg0)}
+body{
+  margin:0;height:100vh;height:100dvh;min-height:480px;padding:8px 10px;overflow-x:hidden;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:#f3f5ff;color-scheme:dark;text-align:center;overscroll-behavior:none;
+  font:15px/1.35 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg0)}
+#bg canvas{position:absolute;inset:0;width:100%;height:100%}
+/* a little wider than the page, so no edge shows when they lean with the pointer */
+#bg canvas:not(:first-child){left:-1.5%;width:103%;top:-1%;height:102%;will-change:transform}
+/* every page arrives in one soft movement */
+header,header~*:not(script,canvas){animation:arrive .5s cubic-bezier(.2,.9,.3,1) backwards}
+header~*:not(script,canvas){animation-delay:.06s}
+@keyframes arrive{from{opacity:0;transform:translateY(-10px)}}
+header{width:min(100%,820px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{
+  margin:0;font-size:clamp(19px,3.2vh,30px);line-height:1.2;font-weight:900;letter-spacing:.5px;text-align:left;
+  background:linear-gradient(95deg,var(--a),var(--b) 45%,#fff 50%,var(--a) 55%,var(--b));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 2px #000c);
+  animation:arrive .5s backwards,sheen 1.6s .3s ease-out backwards!important;
+}
+@keyframes sheen{from{background-position:100% 0}}
+.tools{display:flex;gap:6px;flex:none}
+button{
+  font:inherit;font-weight:700;color:inherit;cursor:pointer;touch-action:manipulation;
+  padding:7px 14px;border-radius:12px;border:1px solid #ffffff2e;
+  background:linear-gradient(#ffffff33,#ffffff12),#1218307a;box-shadow:0 3px 0 #0007,0 5px 14px #0005,inset 0 1px 0 #ffffff40;text-shadow:0 1px 2px #0007;
+  transition:transform .08s,filter .15s;
+}
+button:active{transform:translateY(2px) scale(.98)}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.18)}}
+.icon{width:38px;height:36px;padding:0;display:grid;place-items:center}
+.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon.mute{color:#ffffff8a}
+.big{
+  position:relative;overflow:hidden;font-size:18px;padding:11px 26px;border-radius:16px;border:0;color:#10131f;text-shadow:0 1px 0 #fff6;
+  background:linear-gradient(#ffffff70,#fff0 48%,#0000001f),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 4px 0 #0008,0 8px 26px #0009,0 0 22px color-mix(in srgb,var(--a) 45%,transparent),inset 0 2px 0 #ffffffa0;
+}
+.big::after{content:'';position:absolute;inset:-20% auto -20% -45%;width:34%;background:linear-gradient(90deg,#fff0,#ffffffb0,#fff0);transform:skewX(-20deg);animation:gleam 3.6s 1s infinite}
+@keyframes gleam{0%{transform:translateX(0) skewX(-20deg)}28%,100%{transform:translateX(560%) skewX(-20deg)}}
+.row{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap}
+/* a group of buttons where one is chosen */
+.seg{display:flex;gap:3px;padding:3px;border-radius:14px;background:#060a1a8c;border:1px solid #ffffff2a;box-shadow:inset 0 2px 6px #0007,0 1px 0 #ffffff1c}
+.seg button{border:0;box-shadow:none;background:none;padding:6px 12px;border-radius:11px;color:#e6eaffdd}
+.seg button[aria-pressed=true],button.on[aria-pressed=true]{
+  color:#10131f;text-shadow:0 1px 0 #fff5;background:linear-gradient(#ffffff60,#fff0 55%),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 2px 10px #0008,0 0 14px color-mix(in srgb,var(--a) 40%,transparent),inset 0 1px 0 #ffffffa0;
+}
+.stats{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.stat{
+  display:flex;align-items:baseline;gap:7px;padding:4px 12px;border-radius:12px;
+  background:linear-gradient(#ffffff1f,#ffffff08),#060a1a8c;border:1px solid #ffffff2a;box-shadow:inset 0 1px 0 #ffffff26,0 3px 10px #0004;font-size:13px;color:#e6eaffdd;
+}
+.stat b{display:inline-block;font-size:17px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 12px color-mix(in srgb,var(--a) 60%,transparent)}
+.stat .hearts{color:#ff6b86;letter-spacing:1px;text-shadow:0 0 10px #ff3d6480}
+.hearts i{font-style:normal;color:#ffffff2e;text-shadow:none}
+#msg{margin:0;min-height:22px;font-weight:700;text-shadow:0 1px 5px #000b}
+.bump{animation:bump .3s}
+@keyframes bump{40%{transform:scale(1.22)}}
+/* the stage takes whatever height is left, so nothing scrolls */
+.stage{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
+.jolt{animation:jolt .42s!important}
+@keyframes jolt{15%{transform:translate(-7px,4px)}30%{transform:translate(6px,-5px)}45%{transform:translate(-5px,-3px)}60%{transform:translate(4px,3px)}80%{transform:translate(-2px,1px)}}
+body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
+.beam i{position:absolute;inset:calc(var(--thick)*-.5) 0 auto;height:var(--thick);border-radius:99px;background:linear-gradient(var(--c),#fff 35% 65%,var(--c));box-shadow:0 0 14px 3px var(--c),0 0 44px 8px var(--c);animation:beam .45s cubic-bezier(.3,0,.2,1) backwards,throb .7s .45s ease-in-out infinite alternate}
+@keyframes beam{from{transform:scaleX(0)}}
+@keyframes throb{to{opacity:.6}}
+/* big words over the board after a win or a loss */
+.showcase{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;overflow:hidden;animation:leave .4s 1.9s forwards}
+.showcase>*{grid-area:1/1}
+.showcase::before{content:'';position:absolute;inset:0;background:radial-gradient(closest-side,#05081a90,#05081a30 60%,#05081a00);animation:fade .25s}
+.showcase .rays{position:absolute;left:50%;top:50%;margin:-75vmax;width:150vmax;height:150vmax;border-radius:50%;opacity:.4;
+  background:repeating-conic-gradient(color-mix(in srgb,var(--a) 70%,transparent) 0 7deg,transparent 9deg 20deg,color-mix(in srgb,var(--b) 70%,transparent) 22deg 27deg,transparent 29deg 40deg);
+  -webkit-mask:radial-gradient(closest-side,#000 4%,#0000 48%);mask:radial-gradient(closest-side,#000 4%,#0000 48%);animation:rays 9s linear infinite,fade .4s}
+@keyframes rays{to{transform:rotate(1turn)}}
+.showcase div{position:relative;padding:0 16px}
+.showcase strong{display:block;font-size:clamp(38px,min(11vw,13vh),104px);line-height:1.1;font-weight:900;letter-spacing:1px}
+.showcase b{display:inline-block}
+.showcase em{display:inline-block;font-style:normal;color:#fff;-webkit-text-stroke:0;
+  text-shadow:0 .03em 0 var(--a),0 .06em 0 var(--b),0 .1em .02em #0009,0 0 .5em var(--b);animation:letter .55s cubic-bezier(.2,1.9,.4,1) backwards}
+@keyframes letter{from{opacity:0;transform:translateY(.6em) scale(2.1) rotate(9deg)}}
+.showcase span{display:block;margin-top:6px;font-size:clamp(16px,3vh,24px);font-weight:800;text-shadow:0 2px 8px #000;animation:arrive .4s .45s backwards}
+.showcase.lose .rays{display:none}
+.showcase.lose::before{background:radial-gradient(#0a0614b0,#4a0718d0)}
+.showcase.lose em{text-shadow:0 .03em 0 #ff9aa8,0 .07em 0 #b01f45,0 0 .5em #ff2f55;animation-name:fall}
+@keyframes fall{from{opacity:0;transform:translateY(-1.4em) rotate(-14deg)}}
+@keyframes leave{to{opacity:0;transform:scale(1.12)}}
+@keyframes fade{from{opacity:0}}
+@media (max-width:600px){
+  body{gap:6px;padding:6px 8px;font-size:14px}
+  h1{font-size:18px;letter-spacing:.1px}
+  .seg button{padding:5px 9px}
+  .stat{padding:3px 9px;font-size:12px}.stat b{font-size:15px}
+  .icon{width:36px;height:32px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- canvas games: framed board with a panel on top ---------- */
+@media (min-height:480px){html,body,body *{touch-action:none}}
+#pad button.held{filter:brightness(1.5);transform:scale(.95)}
+.stage{padding:3px}
+.frame{
+  position:relative;width:min(100cqw,calc(100cqh*var(--w)/var(--h)));aspect-ratio:var(--w)/var(--h);
+  border-radius:18px;overflow:hidden;touch-action:none;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--a) 55%,#fff6),0 0 0 5px #070a18cc,0 16px 50px #000c,0 0 70px color-mix(in srgb,var(--a) 34%,transparent);
+}
+.frame canvas{display:block;width:100%;height:100%;touch-action:none}
+/* darker corners, and a red breath when something hurts: both cost nothing per frame */
+.frame::before,.frame::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.frame::before{box-shadow:inset 0 0 46px #0009,inset 0 1px 0 #ffffff50}
+.frame::after{opacity:0;background:radial-gradient(closest-side,#ff204000 45%,#ff2048b0 118%)}
+.frame.hurt::after{animation:hurt .7s}
+@keyframes hurt{12%{opacity:1}}
+.panel{
+  position:absolute;inset:0;z-index:1;display:grid;place-items:center;cursor:pointer;overflow:hidden;
+  background:radial-gradient(#070a1ab8,#070a1a66);animation:fade .3s;
+}
+.panel::before{content:'';position:absolute;left:-35%;top:50%;width:170%;aspect-ratio:1;margin-top:-85%;border-radius:50%;opacity:.17;
+  background:repeating-conic-gradient(var(--a) 0 8deg,transparent 10deg 24deg,var(--b) 26deg 32deg,transparent 34deg 48deg);
+  -webkit-mask:radial-gradient(closest-side,#000,#0000 62%);mask:radial-gradient(closest-side,#000,#0000 62%);animation:rays 40s linear infinite}
+.panel-box{grid-area:1/1;position:relative;display:grid;gap:12px;justify-items:center;padding:16px;max-width:92%}
+.panel-box strong{font-size:clamp(25px,5.4vh,42px);line-height:1.12;font-weight:900;text-shadow:0 2px 0 var(--b),0 4px 0 #0008,0 6px 20px #000,0 0 34px var(--a);animation:drop-in .5s cubic-bezier(.2,1.6,.4,1) backwards}
+.panel-box #msg{font-size:16px;white-space:pre-line;text-shadow:0 2px 6px #000;animation:arrive .4s .12s backwards}
+.panel-box .big{animation:arrive .4s .2s backwards}
+@keyframes drop-in{from{opacity:0;transform:translateY(-26px) scale(1.25)}}
+/* a finger needs a target of 44 pixels; very short screens keep a little more room for the board */
+@media (pointer:coarse){.seg button,.row:has(.seg) button{min-height:44px;min-width:44px}}
+@media (pointer:coarse) and (max-height:620px){.seg button,.row:has(.seg) button{min-height:38px}}
+/* the small buttons at the top feel a finger a little outside their edge */
+@media (pointer:coarse){.icon{position:relative}.icon::before{content:'';position:absolute;inset:-7px -3px}}
+/* a phone lying on its side: the board fills the left, everything else stands in a column on the right */
+@media (orientation:landscape) and (max-height:479px){
+  body{min-height:0;display:grid;grid-template:repeat(8,auto)/minmax(0,1fr) minmax(224px,36%);gap:0 12px;padding:5px 10px}
+  body>:not(#bg,#stick,canvas,.showcase,.beam){grid-column:2;min-width:0;align-self:center;justify-self:center}
+  body>main.stage:not(#bg){grid-area:1/1/-1/2;width:100%;align-self:stretch;height:calc(100vh - 10px);height:calc(100dvh - 10px)}
+  header{width:100%}h1{font-size:16px}
+  .row,.stats{width:100%;flex-wrap:wrap;gap:4px}.row .row,.row .stats{flex:none}.stat{padding:2px 8px;font-size:12px}.stat b{font-size:14px}
+  .row button,.seg button{padding:4px 7px;font-size:12.5px;white-space:nowrap}#ng{padding:2px 6px;height:34px;width:78px;white-space:normal;line-height:1.08;font-size:11.5px}
+  #msg{font-size:13px}#help,.help,#best:not(b){display:none}
+  .panel-box{gap:7px;padding:8px}.panel-box #msg{font-size:13.5px}.panel-box .big{font-size:16px;padding:8px 22px}
+  body:has(.frame),body:has(.frame) *{touch-action:none}
+}
+/* three, two, one after a pause */
+#count{position:absolute;inset:0;z-index:4;display:grid;place-items:center;pointer-events:none}
+#count b{font:900 clamp(90px,30vmin,190px)/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #0008;paint-order:stroke fill;text-shadow:0 5px 0 var(--b),0 0 44px #000;animation:count .6s both}
+@keyframes count{0%{transform:scale(1.7);opacity:0}30%{transform:none;opacity:1}80%{opacity:1}100%{transform:scale(.8);opacity:.2}}
+/* the picture in depth */
+#deep{transition:opacity .5s}
+.frame #deep{position:absolute;inset:0}.frame #cv{position:relative}
+#dim{font-size:13px;font-weight:900;letter-spacing:.3px}
+#dim[aria-pressed=true]{color:#10131f;text-shadow:0 1px 0 #fff5;background:linear-gradient(#ffffff60,#fff0 55%),linear-gradient(135deg,var(--a),var(--b))}
+#dim.wait{animation:throb .5s infinite alternate}#dim.wait.later{animation:none}
+.frame{cursor:pointer}
+#say{margin:0;min-height:21px;font-weight:700;text-shadow:0 1px 5px #000b}
+#act{min-width:150px;padding:9px 22px}#act:disabled{filter:grayscale(.7) brightness(.7)}
+#act:disabled::after{display:none}
+@media (max-width:600px){#games button,#modes button{padding:6px 9px}#say{font-size:13px;min-height:18px}#act{min-width:132px}}
+/* ---------- «?»: how the game is played ---------- */
+#how{position:relative;border-radius:50%;width:36px;height:36px;border:0;font-size:21px;font-weight:900;line-height:1;color:#10131f;text-shadow:0 1px 0 #fff8;background:linear-gradient(#ffffff80,#fff0 52%,#0000001f),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 3px 0 #0007,0 0 16px color-mix(in srgb,var(--a) 50%,transparent),inset 0 1.5px 0 #ffffffb0}
+#how.fresh::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--a);pointer-events:none;animation:how 1.9s ease-out infinite}
+@keyframes how{from{transform:scale(.9);opacity:.95}70%,to{transform:scale(1.75);opacity:0}}
+@media (max-width:600px){#how{width:33px;height:33px;font-size:19px}.tools{gap:5px;align-items:center}}
+@media (orientation:landscape) and (max-height:479px){#how,.tools .icon{width:31px;height:31px}#how{font-size:18px}.tools{gap:4px;align-items:center}header h1{font-size:14px;line-height:1.1}}
+</style>
+</head>
+<body>
+<header><h1>Τάβλι</h1><div class="tools"><button id="how" class="icon" aria-label="Πώς παίζεται" title="Πώς παίζεται">?</button><button id="dim" class="icon" aria-pressed="false">3D</button><button id="snd" class="icon"></button></div></header>
+<div class="row">
+  <div class="seg" id="games"><button data-m="3">Όλα</button><button data-m="0">Πόρτες</button><button data-m="1">Πλακωτό</button><button data-m="2">Φεύγα</button></div>
+  <div class="seg" id="modes"><button data-m="0">Εύκολο</button><button data-m="1">Μέτριο</button><button data-m="2">Δύσκολο</button><button data-m="3">2 παίκτες</button></div>
+</div>
+<main class="stage"><div class="frame">
+  <canvas id="cv" role="img" aria-label="Το ταμπλό του τάβλι"></canvas>
+  <div id="panel" class="panel"><div class="panel-box"><strong id="ptitle"></strong><p id="msg"></p><button id="go" class="big"></button></div></div>
+</div></main>
+<div class="row"><button id="undo">↶ Πίσω</button><button id="act" class="big">🎲 Ρίξε</button><span class="stat">Σκορ <b id="points">0 – 0</b></span></div>
+<p id="say" role="status"></p>
+<script>
+/* «?» brings the card with the instructions (odigies.js) at the first touch. while the card is open no key reaches the game */
+{
+  const b = document.getElementById('how'); let file;
+  const fetch1 = () => file ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL((location.protocol === 'about:' ? 'games/' : '') + 'odigies.js', document.baseURI); s.onload = ok; s.onerror = () => { file = null; s.remove(); no(); }; document.head.append(s); });
+  let seen = true; try { seen = !!localStorage.getItem('hub-how'); } catch {} b.classList.toggle('fresh', !seen);
+  b.onpointerenter = b.onpointerdown = () => fetch1().catch(() => {});
+  b.onclick = () => { b.blur(); b.classList.remove('fresh'); try { localStorage.setItem('hub-how', '1'); } catch {} fetch1().then(() => showHow('tavli'), () => { b.title = 'Χρειάζεται ίντερνετ την πρώτη φορά'; }); };
+  addEventListener('keydown', e => { if (document.querySelector('.how[open]')) e.stopImmediatePropagation(); }, true);
+}
+</script>
+<script>
+/* the board lies down on a wide screen and stands up on a phone. (runs before the canvas is set up) */
+{
+  const f = document.querySelector('.frame'), c = document.getElementById('cv'), wide = (innerWidth || 400) > (innerHeight || 700) * .95, w = wide ? 900 : 620, h = wide ? 620 : 900;
+  c.dataset.w = w; c.dataset.h = h; f.style.cssText = `--w:${w};--h:${h}`;
+}
+</script>
+<script>
+/* ---------- shared helpers ---------- */
+const $ = id => document.getElementById(id);
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pick = list => list[Math.random() * list.length | 0];
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+/* restart a one-shot CSS animation class */
+function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+function setText(id, value) {
+  const el = $(id), text = String(value);
+  if (el.textContent === text) return;
+  const first = !el.dataset.seen;
+  el.dataset.seen = 1;
+  el.textContent = text;
+  if (!first && !calm && id !== 'time') el.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+}
+/* ---------- sound: everything is made on the spot, there are no audio files ----------
+   two switches, shared by all the games: effects (hub-sound) and music (hub-music) */
+let soundOn = load('hub-sound', true), musicOn = load('hub-music', true), audio = null, woken = false, song = null;
+const bus = {};
+function getAudio() {
+  if (document.hidden || !(navigator.userActivation?.hasBeenActive ?? woken)) return null;
+  try {
+    if (!audio) buildAudio(new (globalThis.AudioContext || globalThis.webkitAudioContext)());
+    if (audio.state !== 'running') audio.resume?.()?.catch?.(() => {});
+    return audio;
+  } catch { return null; }
+}
+/* the noise for the echo and the effects is worked out in a quiet moment, so the first touch does not wait for it */
+const grains = {};
+function grind() {
+  if (grains.noise) return grains;
+  const small = matchMedia('(pointer:coarse)').matches, size = 48000 * (small ? .9 : 1.8) | 0, make = (n, f) => { const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = f(i); return d; };
+  grains.room = Array.from({ length: small ? 1 : 2 }, () => make(size, i => { const k = 1 - i / size; return (Math.random() * 2 - 1) * k * k * k; }));
+  grains.noise = make(48000, () => Math.random() * 2 - 1);
+  return grains;
+}
+setTimeout(() => globalThis.requestIdleCallback ? requestIdleCallback(grind, { timeout: 1500 }) : grind(), 350);
+/* effects and music meet in a gentle limiter; both can send a little to one shared echoing room */
+function buildAudio(a) {
+  const node = (gain, to) => { const n = a.createGain(); n.gain.value = gain; n.connect(to); return n; };
+  const limit = a.createDynamicsCompressor();
+  limit.threshold.value = -14; limit.ratio.value = 6; limit.attack.value = .004; limit.release.value = .22;
+  limit.connect(a.destination);
+  /* a phone gets a shorter room in one channel, which costs a quarter of the work */
+  const made = grind(), room = a.createBuffer(made.room.length, made.room[0].length, a.sampleRate);
+  made.room.forEach((d, ch) => room.copyToChannel(d, ch));
+  const verb = a.createConvolver();
+  verb.buffer = room;
+  verb.connect(node(.5, limit));
+  const noise = a.createBuffer(1, made.noise.length, a.sampleRate);
+  noise.copyToChannel(made.noise, 0);
+  const tint = a.createBiquadFilter();
+  tint.type = 'lowpass'; tint.frequency.value = 9000; tint.connect(limit);
+  Object.assign(bus, { sfx: node(2.2, limit), verb, noise, tint, music: node(0, tint), musicVerb: node(0, verb) });
+  audio = a;
+}
+/* a swelling or fading volume, never a click */
+function swell(a, t, length, volume, attack = .005) {
+  const n = a.createGain();
+  n.gain.setValueAtTime(.0001, t);
+  n.gain.exponentialRampToValueAtTime(Math.max(.0002, volume), t + Math.min(attack, length / 2));
+  n.gain.exponentialRampToValueAtTime(.0001, t + length);
+  return n;
+}
+function tone(freq, length = .1, { type = 'triangle', volume = .09, to = freq, wait = 0, echo = .18 } = {}) {
+  const a = soundOn && getAudio();
+  if (!a) return;
+  const t = a.currentTime + wait + .002, osc = a.createOscillator(), out = swell(a, t, length + .04, volume);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + length);
+  osc.connect(out).connect(bus.sfx);
+  if (echo) { const s = a.createGain(); s.gain.value = echo; out.connect(s).connect(bus.verb); }
+  osc.start(t); osc.stop(t + length + .05);
+}
+/* filtered noise: splashes, whooshes, dust, crackle */
+function hiss(length = .2, { from = 2000, to = from, q = 1, type = 'bandpass', volume = .1, wait = 0, echo = .15, attack = .005 } = {}) {
+  const a = soundOn && getAudio();
+  if (!a) return;
+  const t = a.currentTime + wait + .002, src = a.createBufferSource(), f = a.createBiquadFilter(), out = swell(a, t, length, volume, attack);
+  src.buffer = bus.noise; src.loop = true;
+  f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + length);
+  src.connect(f).connect(out).connect(bus.sfx);
+  if (echo) { const s = a.createGain(); s.gain.value = echo; out.connect(s).connect(bus.verb); }
+  src.start(t, Math.random() * .8); src.stop(t + length + .02);
+}
+/* a glassy bell */
+function chime(freq, { volume = .07, wait = 0, length = .7, echo = .4 } = {}) {
+  tone(freq, length, { type: 'sine', volume, wait, echo });
+  tone(freq * 2.76, length * .4, { type: 'sine', volume: volume * .35, wait, echo });
+  tone(freq * 5.4, length * .18, { type: 'sine', volume: volume * .16, wait, echo });
+}
+function boom(length = .35, volume = .16) {
+  hiss(length, { type: 'lowpass', from: 1600, to: 90, volume: volume * 1.5, echo: .35 });
+  tone(130, length * .9, { type: 'sine', to: 34, volume: volume * 1.7, echo: 0 });
+  hiss(length * .3, { from: 3800, to: 900, volume: volume * .4 });
+}
+const whoosh = (volume = .06) => hiss(.32, { from: 380, to: 2600, q: 1.4, volume, attack: .12 });
+const thud = (volume = .14) => { tone(170, .13, { type: 'sine', to: 58, volume, echo: .1 }); hiss(.05, { type: 'lowpass', from: 1300, to: 300, volume: volume * .5 }); };
+const tune = (notes, gap = .1) => notes.forEach((f, i) => { tone(f, .2, { wait: i * gap, volume: .08 }); tone(f * 2, .12, { type: 'sine', wait: i * gap, volume: .03 }); });
+function winTune() {
+  [523, 659, 784, 1047, 1319].forEach((f, i) => chime(f, { wait: i * .085, volume: .075 }));
+  for (const f of [262, 392, 523, 659]) tone(f, 1.1, { wait: .45, volume: .045, echo: .5 });
+  hiss(.9, { from: 5000, to: 9000, wait: .42, volume: .02, attack: .2, echo: .5 });
+}
+function loseTune() {
+  [392, 370, 330, 247].forEach((f, i) => { tone(f, .34, { wait: i * .17, to: f * .96, volume: .08, echo: .4 }); tone(f / 2, .34, { wait: i * .17, to: f * .47, volume: .06, type: 'sine' }); });
+}
+
+/* ---------- music: a small band that reads patterns ----------
+   chords: one per bar. A pattern has one sign per step: a digit is a note of the chord, c the whole chord, x a hit, _ holds the note, . silence.
+   order: which players take part in every round, so the loop keeps changing. hot players join only in tense moments */
+const NOTES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const CHORDS = { '': [0, 4, 7], m: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], m9: [0, 3, 7, 10, 14], maj9: [0, 4, 7, 11, 14], sus4: [0, 5, 7], add9: [0, 4, 7, 14], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9] };
+const semis = (letter, sign) => NOTES[letter] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0);
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+function setSong(s) {
+  s.bars = s.chords.split(' ').map(x => { const [, l, sign, kind] = /^([A-G])([#b]?)(.*)$/.exec(x); return { root: (semis(l, sign) + 12) % 12, up: CHORDS[kind] }; });
+  s.bar ??= 16;
+  for (const p of Object.values(s.parts)) if (p.mel) {
+    p.at = {};
+    let k = 0;
+    for (const x of p.mel.trim().split(/\s+/)) { const [n, len] = x.split('/'), m = /^([A-G])([#b]?)(\d)$/.exec(n); if (m) p.at[k] = [12 * (+m[3] + 1) + semis(m[1], m[2]), +len]; k += +len; }
+    p.sum = k;
+  }
+  song = s;
+}
+const PLAYERS = {
+  pad(a, f, t, len, v, out) {
+    const low = a.createBiquadFilter(), n = a.createGain();
+    low.type = 'lowpass'; low.frequency.setValueAtTime(500, t); low.frequency.linearRampToValueAtTime(1300, t + len * .5); low.frequency.linearRampToValueAtTime(600, t + len * 1.15);
+    n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(v, t + len * .3); n.gain.setValueAtTime(v, t + len * .75); n.gain.linearRampToValueAtTime(0, t + len * 1.2);
+    for (const d of [-6, 6]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(low); o.start(t); o.stop(t + len * 1.22); }
+    low.connect(n); out(n);
+  },
+  /* waves: [type, times the frequency, level, share of the length] */
+  voice(a, f, t, len, v, out, waves, cut = 0) {
+    const n = swell(a, t, len, v, .006);
+    let into = n;
+    if (cut) { into = a.createBiquadFilter(); into.type = 'lowpass'; into.Q.value = 3; into.frequency.setValueAtTime(cut, t); into.frequency.exponentialRampToValueAtTime(Math.max(120, cut * .16), t + len * .8); into.connect(n); }
+    waves.forEach(([type, ratio, level, share], i) => {
+      const o = a.createOscillator(), k = i ? swell(a, t, len * share, level, .004) : into;
+      if (i) k.connect(into);
+      o.type = type; o.frequency.value = f * ratio; o.connect(k); o.start(t); o.stop(t + len * share + .03);
+    });
+    out(n);
+  },
+  bell: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, Math.max(1.1, len * 1.6), v, out, [['sine', 1, 1, 1], ['sine', 2.76, .25, .35], ['sine', 5.4, .1, .15]]),
+  keys: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, Math.max(.7, len * 1.3), v, out, [['sine', 1, 1, 1], ['triangle', 2, .22, .5], ['sine', 7, .05, .1]]),
+  wood: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, .34, v, out, [['sine', 1, 1, 1], ['sine', 4, .4, .25], ['sine', 9.2, .1, .1]]),
+  pizz: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, .3, v, out, [['triangle', 1, 1, 1], ['sawtooth', 1.003, .25, .5]], 2400),
+  pluck: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, .36, v, out, [['sawtooth', 1, 1, 1], ['sawtooth', 1.006, .7, .9]], 2600),
+  bass: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, Math.max(.16, len), v, out, [['triangle', 1, 1, 1], ['sawtooth', 1, .35, .7]], 900),
+  sub: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, len * 1.1, v, out, [['sine', 1, 1, 1], ['triangle', 2, .12, .6]]),
+  chip: (a, f, t, len, v, out) => PLAYERS.voice(a, f, t, Math.max(.1, len * .9), v, out, [['square', 1, 1, 1]], 3600),
+  lead(a, f, t, len, v, out) {
+    const o = a.createOscillator(), wob = a.createOscillator(), deep = a.createGain(), low = a.createBiquadFilter(), n = a.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; low.type = 'lowpass'; low.frequency.value = 1900;
+    wob.frequency.value = 5.2; deep.gain.setValueAtTime(0, t); deep.gain.linearRampToValueAtTime(f * .007, t + .35); wob.connect(deep).connect(o.frequency);
+    n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(v, t + .03); n.gain.setTargetAtTime(v * .55, t + .06, .2); n.gain.setTargetAtTime(0, t + len * .9, .06);
+    o.connect(low).connect(n); out(n);
+    for (const x of [o, wob]) { x.start(t); x.stop(t + len + .4); }
+  },
+  flute(a, f, t, len, v, out) {
+    const o = a.createOscillator(), two = a.createOscillator(), q = a.createGain(), n = a.createGain();
+    o.type = 'sine'; two.type = 'triangle'; o.frequency.value = f; two.frequency.value = f * 2; q.gain.value = .16; two.connect(q).connect(n); o.connect(n);
+    n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(v, t + .05); n.gain.setValueAtTime(v, t + Math.max(.06, len * .7)); n.gain.linearRampToValueAtTime(0, t + len + .06); out(n);
+    for (const x of [o, two]) { x.start(t); x.stop(t + len + .1); }
+  },
+  /* drums whose skin drops from one pitch to another */
+  skin(a, t, from, to, drop, len, v, out) { const o = a.createOscillator(), n = swell(a, t, len, v, .003); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + drop); o.connect(n); out(n); o.start(t); o.stop(t + len + .02); },
+  kick: (a, f, t, len, v, out) => PLAYERS.skin(a, t, 150, 44, .11, .26, v, out),
+  tom: (a, f, t, len, v, out) => PLAYERS.skin(a, t, 230, 88, .2, .3, v, out),
+  conga: (a, f, t, len, v, out) => PLAYERS.skin(a, t, 330, 215, .07, .17, v, out),
+  dust(a, t, len, v, out, type, cut) { const s = a.createBufferSource(), q = a.createBiquadFilter(), n = swell(a, t, len, v, .002); s.buffer = bus.noise; q.type = type; q.frequency.value = cut; s.connect(q).connect(n); out(n); s.start(t, Math.random() * .7); s.stop(t + len + .01); },
+  hat: (a, f, t, len, v, out) => PLAYERS.dust(a, t, .05, v, out, 'highpass', 7500),
+  shaker: (a, f, t, len, v, out) => PLAYERS.dust(a, t, .075, v, out, 'bandpass', 5600),
+  snare(a, f, t, len, v, out) { PLAYERS.dust(a, t, .17, v, out, 'bandpass', 1900); PLAYERS.skin(a, t, 200, 170, .08, .1, v * .6, out); },
+  clap(a, f, t, len, v, out) { PLAYERS.dust(a, t, .03, v * .7, out, 'bandpass', 1500); PLAYERS.dust(a, t + .018, .13, v, out, 'bandpass', 1400); },
+};
+let beatNo = 0, nextAt = 0, musicTimer = 0, tense = false;
+/* one step of the song at time t */
+function playStep(a, s, k, t, dry, wet) {
+  const long = 60 / s.bpm / 4, count = s.bars.length, barNo = Math.floor(k / s.bar), at = k % s.bar, chord = s.bars[barNo % count];
+  const cast = s.order[Math.floor(barNo / count) % s.order.length].split(' ');
+  if (s.swing && at % 2) t += long * s.swing;
+  for (const [name, p] of Object.entries(s.parts)) {
+    if (p.hot ? !tense : !cast.includes(name)) continue;
+    const play = (note, len) => PLAYERS[p.inst](a, note == null ? 0 : hz(note), t, len * long, p.vol * (s.vol ?? 1), n => {
+      n.connect(dry);
+      if (p.echo) { const e = a.createGain(); e.gain.value = p.echo; n.connect(e).connect(wet); }
+    });
+    if (p.at) { const n = p.at[k % (s.bar * count)]; if (n) play(...n); continue; }
+    const line = p.pat[barNo % p.pat.length], sign = line[at];
+    if (!sign || sign === '.' || sign === '_') continue;
+    if (sign === 'x') { play(null, 1); continue; }
+    let len = 1;
+    while (line[at + len] === '_') len++;
+    const base = p.base ?? 48, low = base + (chord.root - base % 12 + 12) % 12;
+    const one = i => play(low + chord.up[i % chord.up.length] + 12 * Math.floor(i / chord.up.length), p.len ?? len);
+    if (sign === 'c') chord.up.forEach((_, i) => one(i)); else one(+sign);
+  }
+}
+function startMusic() {
+  if (!musicOn || !song || musicTimer || globalThis.asleep) return;
+  const a = getAudio();
+  if (!a) return;
+  nextAt = a.currentTime + .12;
+  for (const n of [bus.music, bus.musicVerb]) { n.gain.cancelScheduledValues(a.currentTime); n.gain.setValueAtTime(0, a.currentTime); n.gain.linearRampToValueAtTime(1.1, a.currentTime + 1.6); }
+  const fill = () => {
+    if (nextAt < audio.currentTime) nextAt = audio.currentTime + .05;
+    while (nextAt < audio.currentTime + .35) { playStep(audio, song, beatNo++, nextAt, bus.music, bus.musicVerb); nextAt += 60 / song.bpm / 4; }
+  };
+  musicTimer = setInterval(fill, 90);
+  fill();
+}
+function stopMusic() {
+  clearInterval(musicTimer);
+  musicTimer = 0;
+  if (audio) for (const n of [bus.music, bus.musicVerb]) { n.gain.cancelScheduledValues(audio.currentTime); n.gain.setTargetAtTime(0, audio.currentTime, .05); }
+}
+/* while a game is paused the music sounds as if from the next room */
+function muffle(on) { if (audio) bus.tint.frequency.setTargetAtTime(on ? 520 : 9000, audio.currentTime, .18); }
+for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { woken = true; startMusic(); }, { capture: true, passive: true });
+/* silence as soon as the game is left or the tab is hidden */
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopMusic(); audio?.suspend(); } else if (audio) startMusic(); });
+addEventListener('pagehide', () => { stopMusic(); audio?.close(); audio = null; });
+
+{
+  const mus = document.createElement('button');
+  mus.id = 'mus';
+  mus.className = 'icon';
+  $('snd').before(mus);
+  const paint = () => {
+    const look = (id, on, art, off, start) => { $(id).innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg>`; $(id).title = on ? off : start; $(id).setAttribute('aria-label', $(id).title); $(id).classList.toggle('mute', !on); };
+    look('snd', soundOn, '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (soundOn ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'), 'Κλείσιμο ήχων', 'Άνοιγμα ήχων');
+    look('mus', musicOn, '<path d="M9 18V6l11-2.5V15"/><ellipse cx="6.5" cy="18" rx="2.8" ry="2.3" fill="currentColor"/><ellipse cx="17.5" cy="15.2" rx="2.8" ry="2.3" fill="currentColor"/>' + (musicOn ? '' : '<path d="M3 3l18 18" stroke="#ff7b8e" stroke-width="2.6"/>'), 'Κλείσιμο μουσικής', 'Άνοιγμα μουσικής');
+  };
+  $('snd').onclick = e => { soundOn = !soundOn; save('hub-sound', soundOn); paint(); chime(880, { length: .3 }); if (e.detail) $('snd').blur(); };
+  mus.onclick = e => { musicOn = !musicOn; save('hub-music', musicOn); paint(); musicOn ? startMusic() : stopMusic(); if (e.detail) mus.blur(); };
+  globalThis.syncSound = () => { soundOn = load('hub-sound', true); musicOn = load('hub-music', true); paint(); };
+  paint();
+}
+/* ---------- light, sparks and celebrations ---------- */
+const phone = matchMedia('(pointer:coarse)').matches;
+/* a soft light in any css colour, painted once per colour */
+const lights = {};
+function light(color) {
+  if (lights[color]) return lights[color];
+  const s = document.createElement('canvas'), c = s.getContext('2d');
+  s.width = s.height = 64;
+  const f = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, '#fff'); f.addColorStop(.18, '#ffffffc0'); f.addColorStop(.45, '#ffffff40'); f.addColorStop(1, '#fff0');
+  c.fillStyle = f; c.fillRect(0, 0, 64, 64);
+  c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, 64, 64);
+  const core = c.createRadialGradient(32, 32, 0, 32, 32, 13);
+  core.addColorStop(0, '#ffffffd0'); core.addColorStop(1, '#fff0');
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = core; c.fillRect(0, 0, 64, 64);
+  return lights[color] = s;
+}
+/* one box of sparks. kinds: glow, streak (long, bright), shard (a spinning piece), smoke, bit (confetti), pic (any small picture) */
+function sparkBox(limit) {
+  let list = [], rings = [], plans = [];
+  const box = {
+    density: phone ? .6 : 1,
+    get list() { return list; }, get rings() { return rings; },
+    get busy() { return list.length + rings.length + plans.length > 0; },
+    add(p) { if (list.length < limit) list.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, r: 4, grow: 0, age: 0, life: .6, drag: 2.2, fall: 160, a: 0, spin: 0, kind: 'glow', color: '#fff' }, p)); },
+    burst(x, y, color, count = 14, speed = 170, more = {}) {
+      if (calm) return;
+      for (let i = 0; i < count * box.density; i++) {
+        const a = Math.random() * 6.283, v = speed * (.25 + Math.random());
+        box.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, spin: Math.random() * 16 - 8, ...more, color: Array.isArray(color) ? pick(color) : color, r: (more.r ?? 5) * (.6 + Math.random() * .8), life: (more.life ?? .6) * (.6 + Math.random() * .7) });
+      }
+    },
+    ring(x, y, color, size = 60, life = .5, width = 5) { if (!calm && rings.length < 24) rings.push({ x, y, color, size, life, width, age: 0 }); },
+    later(wait, act) { if (calm) setTimeout(act, wait * 1000); else plans.push({ wait, act }); },
+    step(dt) {
+      for (const p of plans.slice()) if ((p.wait -= dt) <= 0) { p.done = true; p.act(); }
+      if (plans.length) plans = plans.filter(p => !p.done);
+      let n = 0;
+      for (const p of list) {
+        if ((p.age += dt) >= p.life) continue;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.spin * dt; p.r = Math.max(0, p.r + p.grow * dt);
+        const d = Math.max(0, 1 - p.drag * dt);
+        p.vx *= d; p.vy = p.vy * d + p.fall * dt;
+        list[n++] = p;
+      }
+      list.length = n;
+      for (const r of rings) r.age += dt;
+      if (rings.length) rings = rings.filter(r => r.age < r.life);
+    },
+    draw(c) {
+      if (!list.length && !rings.length) return;
+      c.save();
+      for (const p of list) {
+        if (p.kind === 'glow' || p.kind === 'streak') continue;
+        const k = 1 - p.age / p.life;
+        if (p.kind === 'smoke') { c.globalAlpha = k * (p.alpha ?? .4); c.drawImage(light(p.color), p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); continue; }
+        c.save();
+        c.translate(p.x, p.y); c.rotate(p.a);
+        c.globalAlpha = Math.min(1, k * 2.5);
+        if (p.kind === 'pic') c.drawImage(p.img, -p.r, -p.r, p.r * 2, p.r * 2);
+        else if (p.kind === 'bit') { c.scale(1, Math.cos(p.a * 2.3)); c.fillStyle = p.color; c.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * .66); }
+        else { c.fillStyle = p.color; c.beginPath(); c.moveTo(-p.r, -p.r * .5); c.lineTo(p.r * .8, -p.r * .7); c.lineTo(p.r * .5, p.r * .7); c.lineTo(-p.r * .7, p.r * .5); c.fill(); c.fillStyle = '#ffffff55'; c.fillRect(-p.r * .6, -p.r * .5, p.r * 1.1, p.r * .3); }
+        c.restore();
+      }
+      c.globalCompositeOperation = 'lighter';
+      for (const p of list) {
+        if (p.kind !== 'glow' && p.kind !== 'streak') continue;
+        const k = 1 - p.age / p.life, r = p.r * (.5 + k) * 1.5;
+        c.globalAlpha = Math.min(1, k * 1.6);
+        if (p.kind === 'streak') {
+          const v = Math.hypot(p.vx, p.vy) * .045 + p.r;
+          c.save(); c.translate(p.x, p.y); c.rotate(Math.atan2(p.vy, p.vx)); c.drawImage(light(p.color), -v, -p.r * .6, v * 2, p.r * 1.2); c.restore();
+        } else c.drawImage(light(p.color), p.x - r, p.y - r, r * 2, r * 2);
+      }
+      for (const q of rings) {
+        const k = q.age / q.life;
+        c.globalAlpha = (1 - k) * .9; c.strokeStyle = q.color; c.lineWidth = Math.max(.5, q.width * (1 - k));
+        c.beginPath(); c.arc(q.x, q.y, q.size * (1 - (1 - k) ** 3), 0, 7); c.stroke();
+      }
+      c.restore();
+    },
+    clear() { list = []; rings = []; plans = []; },
+  };
+  return box;
+}
+
+/* sparks above the whole page, for the board games and for every celebration */
+const sky = sparkBox(phone ? 150 : 420);
+{
+  const sheet = document.createElement('canvas'), c = sheet.getContext('2d');
+  sheet.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9;display:none';
+  sheet.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(sheet);
+  let id = 0, last = 0;
+  const frame = now => {
+    id = 0;
+    const dt = last ? Math.min(.05, Math.max(0, now - last) / 1000) : 0, k = Math.min(phone ? 1.25 : 1.5, devicePixelRatio || 1), W = Math.round(innerWidth * k), H = Math.round(innerHeight * k);
+    last = now;
+    if (sheet.width !== W || sheet.height !== H) { sheet.width = W; sheet.height = H; }
+    sky.step(dt);
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.clearRect(0, 0, innerWidth, innerHeight);
+    sky.draw(c);
+    if (sky.busy) id = requestAnimationFrame(frame); else { last = 0; sheet.style.display = 'none'; }
+  };
+  const { add, ring, later } = sky, wake = () => { if (!id && sky.busy) { sheet.style.display = ''; id = requestAnimationFrame(frame); } };
+  sky.add = p => { add(p); wake(); };
+  sky.ring = (...a) => { ring(...a); wake(); };
+  sky.later = (...a) => { later(...a); wake(); };
+}
+const middle = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; };
+const sparkAt = (el, color, count = 12, speed = 150, more) => { const [x, y] = middle(el); sky.burst(x, y, color, count, speed, more); };
+const PARTY = ['#ff5f8f', '#ffd257', '#5fe3ff', '#8dff9a', '#c48bff', '#ff9a4d'];
+/* paper from both sides */
+function confetti(count = 130) {
+  if (calm) return;
+  const w = innerWidth, h = innerHeight;
+  for (let i = 0; i < Math.min(count, phone ? 55 : 150); i++) {
+    const side = i % 2 ? 1 : -1;
+    sky.add({ kind: 'bit', x: w / 2 - side * w * .52, y: h * .8, vx: side * (.25 + Math.random()) * w * .8, vy: -(.5 + Math.random()) * h * 1.05, r: 7 + Math.random() * 8, a: Math.random() * 6, spin: Math.random() * 12 - 6, drag: 1.1, fall: h * .95, life: 2.6 + Math.random(), color: pick(PARTY) });
+  }
+}
+/* rockets climb, then open */
+function fireworks(count = 6, colors = PARTY) {
+  if (calm) return;
+  const w = innerWidth, h = innerHeight, size = Math.min(w, h) * .0011 + .45, up = .5;
+  for (let i = 0; i < count; i++) sky.later(i * .26 + Math.random() * .12, () => {
+    const x = w * (.14 + Math.random() * .72), top = h * (.14 + Math.random() * .3), color = pick(colors), other = pick(colors);
+    sky.add({ kind: 'streak', x, y: h, vy: (top - h) / up, r: 7, drag: 0, fall: 0, life: up, color });
+    sky.later(up, () => {
+      sky.ring(x, top, color, 90 * size, .55, 4);
+      sky.burst(x, top, [color, color, other], 42, 300 * size, { kind: 'streak', drag: 2, fall: 130, r: 5, life: 1 });
+      sky.burst(x, top, '#ffffff', 6, 90, { r: 9, life: .4 });
+      hiss(.4, { type: 'lowpass', from: 1500, to: 120, volume: .05, echo: .5 });
+    });
+  });
+}
+/* big words that burst in over the board and leave on their own */
+function showcase(title, sub = '', look = 'win') {
+  document.querySelector('.showcase')?.remove();
+  const box = document.createElement('div');
+  box.className = 'showcase ' + look;
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<i class="rays"></i><div><strong></strong><span></span></div>';
+  const strong = box.querySelector('strong');
+  let k = 0;
+  title.split(' ').forEach((word, n) => {
+    if (n) strong.append(' ');
+    const w = document.createElement('b');
+    for (const l of word) { const s = document.createElement('em'); s.textContent = l; s.style.animationDelay = k++ * .035 + 's'; w.append(s); }
+    strong.append(w);
+  });
+  box.querySelector('span').textContent = sub;
+  document.body.append(box);
+  setTimeout(() => box.remove(), calm ? 1500 : 2300);
+}
+function celebrate(title, sub, colors) { showcase(title, sub); fireworks(phone ? 4 : 8, colors); confetti(); winTune(); }
+function mourn(title, sub) { showcase(title, sub, 'lose'); loseTune(); buzz(150); }
+function jolt(el) { if (!calm) replay(el, 'jolt'); }
+/* a bar of light through the winning row, from the middle of one element to the middle of another */
+let beamEnds = null;
+function beam(from, to, color) {
+  document.querySelector('.beam')?.remove();
+  beamEnds = from && [from, to];
+  if (!from) return;
+  const b = document.createElement('i');
+  b.className = 'beam'; b.style.setProperty('--c', color); b.innerHTML = '<i></i>'; b.setAttribute('aria-hidden', 'true');
+  document.body.append(b);
+  setBeam();
+}
+function setBeam() {
+  const b = document.querySelector('.beam');
+  if (!b || !beamEnds) return;
+  const [x, y, w] = middle(beamEnds[0]), [X, Y] = middle(beamEnds[1]), long = Math.hypot(X - x, Y - y) + w * .7;
+  b.style.cssText += `;left:${(x + X) / 2 - long / 2}px;top:${(y + Y) / 2}px;width:${long}px;--thick:${Math.max(7, w * .11)}px;transform:rotate(${Math.atan2(Y - y, X - x)}rad)`;
+}
+addEventListener('resize', setBeam);
+/* ---------- brushes for the painted scenery ---------- */
+/* the same seed always gives the same picture */
+function dice(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* cloudy noise painted small and stretched smooth; look(v, x, y) gives [r, g, b, a] with v, x, y in 0..1 */
+function clouds(w, h, seed, size, look, octaves = 4) {
+  const r = dice(seed), T = Float32Array.from({ length: 4096 }, r), s = document.createElement('canvas'), c = s.getContext('2d');
+  s.width = w; s.height = h;
+  const img = c.createImageData(w, h), at = (x, y) => T[(x & 63) + (y & 63) * 64], ease = t => t * t * (3 - 2 * t);
+  const noise = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = ease(x - X), v = ease(y - Y), a = at(X, Y), b = at(X + 1, Y), p = at(X, Y + 1), q = at(X + 1, Y + 1); return a + (b - a) * u + (p - a + (a - b - p + q) * u) * v; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0, amp = .53, f = size / Math.max(w, h);
+    for (let o = 0; o < octaves; o++) { v += noise(x * f + o * 17, y * f + o * 31) * amp; amp *= .5; f *= 2; }
+    img.data.set(look(v, x / w, y / h), (y * w + x) * 4);
+  }
+  c.putImageData(img, 0, 0);
+  return s;
+}
+const near = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+function wash(c, w, h, stops) { const f = c.createLinearGradient(0, 0, 0, h); stops.forEach(([k, color]) => f.addColorStop(k, color)); c.fillStyle = f; c.fillRect(0, 0, w, h); }
+function shine(c, x, y, r, color, alpha = 1) { const was = c.globalAlpha; c.globalAlpha = was * alpha; c.drawImage(light(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = was; }
+/* a soft pool of colour without the bright centre of a light; color is #rrggbbaa */
+function pool(c, x, y, r, color) { const f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, color); f.addColorStop(1, color.slice(0, 7) + '00'); c.fillStyle = f; c.fillRect(x - r, y - r, r * 2, r * 2); }
+function starfield(c, w, h, count, seed, big = 1.6) {
+  const r = dice(seed);
+  for (let i = 0; i < count; i++) {
+    const s = r() ** 4 * big + .4; c.globalAlpha = .25 + r() * .7;
+    c.fillStyle = ['#fff', '#cfe0ff', '#ffe6c9'][r() * 3 | 0]; c.beginPath(); c.arc(r() * w, r() * h, s, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+/* rolling hills or sharp peaks, from base down to the bottom edge */
+function ridge(c, w, h, base, high, seed, fill, sharp = false) {
+  const r = dice(seed), p = [r() * 9, r() * 9, r() * 9, r() * 9], tri = t => Math.abs((t / 3.1416 % 2 + 2) % 2 - 1) * 2 - 1, f = sharp ? tri : Math.sin;
+  c.fillStyle = fill; c.beginPath(); c.moveTo(0, h);
+  for (let x = 0; x <= w + 4; x += 4) { const u = x / 190; c.lineTo(x, base - high * (.5 * f(u + p[0]) + .3 * f(u * 2.3 + p[1]) + .14 * f(u * 5.1 + p[2]) + (sharp ? .09 * f(u * 13 + p[3]) : 0))); }
+  c.lineTo(w, h); c.fill();
+}
+/* how many pixels one point of a picture gets: as many as this screen can show */
+function crisp() { const d = document.getElementById('cv')?.dataset, r = devicePixelRatio || 1; return globalThis.crispness ??= Math.min(3.2, Math.max(2, d?.w > 0 ? 1.02 * r * Math.min(innerWidth / d.w, innerHeight / d.h) : r)); }
+function picture(w, h, paint, k = crisp()) { const s = document.createElement('canvas'), c = s.getContext('2d'); s.width = Math.ceil(w * k); s.height = Math.ceil(h * k); c.scale(k, k); paint(c); s.w = w; s.h = h; return s; }
+/* small things that drift for ever */
+const drifters = (count, make) => Array.from({ length: Math.round(count * (phone ? .5 : 1)) }, (_, i) => make(dice(i * 77 + 5), i));
+
+/* ---------- the living scenery behind every page ----------
+   still: painted once, each on its own sheet, moved only by the compositor; live: a few small things per frame */
+function scenery({ still = [], live }) {
+  const root = document.createElement('div');
+  root.id = 'bg';
+  root.setAttribute('aria-hidden', 'true');
+  const sheets = still.map(() => root.appendChild(document.createElement('canvas'))), top = live && root.appendChild(document.createElement('canvas'));
+  document.body.prepend(root);
+  let w = 0, h = 0, px = 0, py = 0, sx = 0, sy = 0, last = 0, t = 8, timer;
+  /* what stands still is as sharp as the screen; what moves is soft light and costs every frame */
+  const k = Math.min(2, devicePixelRatio || 1), kl = Math.min(1.5, k), c = top?.getContext('2d');
+  function paint() {
+    w = root.clientWidth; h = root.clientHeight;
+    if (!w || !h) return;
+    still.forEach((s, i) => { const d = sheets[i], q = d.getContext('2d'); d.width = Math.round(w * k); d.height = Math.round(h * k); q.scale(k, k); s(q, w, h); });
+    if (top) { top.width = w * kl; top.height = h * kl; c.setTransform(kl, 0, 0, kl, 0, 0); live(c, w, h, t, 0); }
+  }
+  paint();
+  /* the address bar of a phone changes the height all the time: that alone is no reason to paint again */
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (Math.abs(root.clientWidth - w) > 2 || Math.abs(root.clientHeight - h) > 130) paint(); }, 150); });
+  if (calm) return;
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; } }, { passive: true });
+  requestAnimationFrame(function frame(now) {
+    requestAnimationFrame(frame);
+    /* during an action game on a phone the scenery stands still, so the game has every frame to itself */
+    if (globalThis.asleep || globalThis.sceneOff) return;
+    const playing = globalThis.playing?.();
+    if (playing && (phone || globalThis.weak)) return;
+    if (now - last < (playing ? 48 : 31)) return;
+    const dt = Math.min(.1, (now - last) / 1000);
+    last = now; t += dt;
+    if (!w) return paint();
+    if (!phone) {
+      sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3);
+      sheets.forEach((d, i) => { if (i) d.style.transform = `translate3d(${(-sx * i * w * .012).toFixed(1)}px,${(-sy * i * h * .008).toFixed(1)}px,0)`; });
+    }
+    if (top) { c.clearRect(0, 0, w, h); live(c, w, h, t, dt); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  });
+}
+/* a drooping frond with leaflets, for palms and ferns */
+function frond(c, x, y, len, turn, color, droop = .9, thick = 1) {
+  c.save(); c.translate(x, y); c.rotate(turn); c.strokeStyle = c.fillStyle = color; c.lineCap = 'round';
+  const at = k => [len * k, len * droop * k * k * .5 * (Math.cos(turn) < 0 ? -1 : 1)];
+  c.lineWidth = Math.max(1, len * .016); c.beginPath(); c.moveTo(0, 0); for (let k = .1; k <= 1.01; k += .1) c.lineTo(...at(k)); c.stroke();
+  for (let k = .08; k < 1; k += .045) {
+    const [px, py] = at(k), l = len * .34 * Math.sin(Math.min(1, k * 1.15 + .12) * 3) ** .7 * thick;
+    for (const s of [-1, 1]) { const a = s * (1.15 - k * .5) + k * droop * (Math.cos(turn) < 0 ? -1 : 1), ex = px + Math.cos(a) * l, ey = py + Math.sin(a) * l, w = len * .022 * thick; c.beginPath(); c.moveTo(px - w, py); c.quadraticCurveTo(px + Math.cos(a - .3) * l * .6, py + Math.sin(a - .3) * l * .6, ex, ey); c.quadraticCurveTo(px + Math.cos(a + .3) * l * .6, py + Math.sin(a + .3) * l * .6, px + w, py); c.fill(); }
+  }
+  c.restore();
+}
+function palm(c, x, y, tall, lean, color) {
+  const tx = x + lean, ty = y - tall;
+  c.strokeStyle = color; c.lineCap = 'round';
+  for (let k = 0; k < 1; k += .04) { const u = k + .05, q = t => [x + lean * t * t, y - tall * t]; c.lineWidth = tall * (.05 - .025 * k); c.beginPath(); c.moveTo(...q(k)); c.lineTo(...q(u)); c.stroke(); }
+  for (const a of [-3.3, -2.75, -2.2, -1.6, -.95, -.4, .15]) frond(c, tx, ty, tall * .55, a, color, 1.1, .8);
+}
+/* hand painted pictures to the style sheet as one shared rule per picture. (as custom properties they are slow: every element would carry the whole picture) */
+function dress(rules) { const s = document.createElement('style'); s.textContent = Object.entries(rules).map(([where, art]) => `${where}{background-image:url(${art.toDataURL()})}`).join('\n'); document.head.append(s); }
+</script>
+<script>
+/* ---------- shared engine for the canvas games ---------- */
+const cv = $('cv'), g = cv.getContext('2d') /* see-through: in three dimensions it lies above the other canvas and shows only words */, W = +cv.dataset.w, H = +cv.dataset.h, frame = document.querySelector('.frame');
+let S, run = false, frameId = 0, lastTime = 0, amb = 0, endedAt = -1e9, counting = 0, paused = false;
+/* the best score is read from the browser's storage once, not in every frame */
+let bests = {};
+const bestOf = (key, fallback = 0) => bests[key] ??= load(key, fallback);
+globalThis.playing = () => false;
+let touched = 0; for (const n of ['pointerdown', 'pointermove', 'keydown']) addEventListener(n, () => { touched = performance.now(); }, { passive: true, capture: true });
+
+/* sharp on every screen: the canvas has as many pixels as it really covers, up to a limit.
+   if the device cannot keep up, sharpness and sparks give way first */
+let sharp = phone ? 2.5 : 2;
+function fitCanvas() {
+  const r = devicePixelRatio || 1, k = Math.min(globalThis.deepOn?.() ? 3 : sharp, r), b = cv.getBoundingClientRect(), w = Math.max(1, Math.round((b.width || cv.clientWidth) * k)), h = Math.max(1, Math.round((b.height || cv.clientHeight) * k));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  if (S) draw();
+}
+new ResizeObserver(fitCanvas).observe(cv);
+let slowSum = 0, slowCount = 0, trial = null, limit = 21;
+/* a slow screen is remembered until the browser closes, so the next game starts sharp */
+try { limit = +sessionStorage.getItem('hub-slow') || 21; } catch {}
+function setLimit(ms) { limit = ms; try { sessionStorage.setItem('hub-slow', ms); } catch {} }
+function watchSpeed(ms) {
+  if (ms > 200) return;
+  slowSum += ms;
+  if (++slowCount < 50) return;
+  const mean = slowSum / slowCount;
+  slowSum = slowCount = 0;
+  const floor = Math.min(1.3, devicePixelRatio || 1);
+  /* back at full speed: watch closely again */
+  if (mean < 21) { trial = null; if (limit > 21) setLimit(21); return; }
+  if (mean < limit) return;
+  if (sharp <= floor) {
+    /* everything was given up and it is still no faster: the screen itself is slow (30 Hz when saving power), so all of it comes back */
+    if (trial && mean > trial.mean * .9) { setLimit(mean * 1.3); globalThis.weak = trial.weak; box.density = trial.density; sharp = trial.sharp; fitCanvas(); }
+    trial = null;
+    return;
+  }
+  trial ??= { mean, sharp, density: box.density, weak: globalThis.weak };
+  /* first the extra layers go, then some of the sharpness */
+  box.density *= .7;
+  if (!globalThis.weak) { globalThis.weak = true; return; }
+  sharp = Math.max(floor, Math.min(sharp, devicePixelRatio || 1) - .35);
+  fitCanvas();
+}
+
+/* paint something once and reuse the picture */
+const sprite = (w, h, paint, scale = Math.max(2.5, crisp())) => picture(w, h, paint, scale);
+const stamp = (s, x, y, k = 1) => g.drawImage(s, x - s.w * k / 2, y - s.h * k / 2, s.w * k, s.h * k);
+/* a soft light that adds to what is under it */
+function glow(x, y, r, color, alpha = 1) {
+  const was = g.globalAlpha, mode = g.globalCompositeOperation;
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = was * alpha;
+  g.drawImage(light(color), x - r, y - r, r * 2, r * 2);
+  g.globalAlpha = was;
+  g.globalCompositeOperation = mode;
+}
+function rounded(c, x, y, w, h, r, fill) { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function circle(c, x, y, r, fill) { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+
+/* sparks, rising numbers, banners, flashes and shake */
+const box = sparkBox(phone ? 150 : 340);
+let labels = [], banner = null, shake = 0, flash = 0, flashColor = '#fff';
+const burst = (...a) => box.burst(...a), ring = (...a) => box.ring(...a);
+const label = (x, y, text, color = '#fff') => { if (labels.length > 12) labels.shift(); labels.push({ x: Math.max(30, Math.min(W - 30, x)), y, text, color, age: 0 }); };
+const announce = (text, sub = '') => { banner = { text, sub, age: 0 }; };
+const quake = power => { if (!calm) shake = Math.max(shake, power); };
+const blink = (color = '#fff', power = .5) => { if (!calm) { flash = power; flashColor = color; } };
+const hurtFrame = () => { if (!calm) replay(frame, 'hurt'); };
+/* a small explosion with everything in it */
+function blast(x, y, color, size = 1) {
+  burst(x, y, color, 10 * size, 200 * size, { kind: 'streak', r: 5 });
+  burst(x, y, color, 5 * size, 120 * size, { kind: 'shard', r: 5, fall: 420, life: .8 });
+  burst(x, y, '#fff3c4', 5, 60, { r: 9, life: .3 });
+  if (!phone || size > 1.5) burst(x, y, color, 3 * size, 40, { kind: 'smoke', r: 12 * size, grow: 34, fall: -20, life: .8 });
+  ring(x, y, color, 34 * size, .4, 4);
+}
+function updateFx(dt) {
+  amb += dt;
+  box.step(dt);
+  if (labels.length) { for (const l of labels) { l.age += dt; l.y -= 46 * dt * (1 - l.age * .6); } labels = labels.filter(l => l.age < .95); }
+  if (banner && (banner.age += dt) > 1.7) banner = null;
+  shake = Math.max(0, shake - dt * 26);
+  flash = Math.max(0, flash - dt * 2.4);
+}
+const ribbon = picture(200, 60, c => { c.scale(200, 60); const f = c.createRadialGradient(.5, .5, 0, .5, .5, .5); f.addColorStop(0, '#05081af0'); f.addColorStop(.45, '#05081acc'); f.addColorStop(1, '#05081a00'); c.fillStyle = f; c.fillRect(0, 0, 1, 1); }, 1);
+function drawFx() {
+  if (!globalThis.deepOn?.()) box.draw(g);
+  if (flash) { g.globalAlpha = Math.min(1, flash); g.fillStyle = flashColor; g.fillRect(0, 0, W, H); }
+  g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const l of labels) {
+    const pop = calm ? 1 : l.age < .12 ? .5 + l.age * 6 : 1.22 - Math.min(.22, (l.age - .12) * 2);
+    g.globalAlpha = Math.min(1, (.95 - l.age) * 3);
+    g.font = `900 ${W / 23 * pop}px system-ui,sans-serif`;
+    g.strokeStyle = '#000b'; g.lineWidth = 5; g.strokeText(l.text, l.x, l.y);
+    g.fillStyle = l.color; g.fillText(l.text, l.x, l.y);
+  }
+  if (banner) {
+    const k = calm ? 1 : Math.min(1, banner.age * 4.5), e = 1 - (1 - k) ** 3, out = Math.min(1, (1.7 - banner.age) * 4), y = H * .47, size = W / 11.5;
+    /* a ribbon of light opens behind the words */
+    g.globalAlpha = Math.max(0, out);
+    g.drawImage(ribbon, W / 2 - W * .62 * e, y - size * 1.75, W * 1.24 * e, size * (banner.sub ? 3.6 : 2.9));
+    g.globalAlpha = Math.max(0, out) * k;
+    g.font = `900 ${size * (1.7 - e * .7)}px system-ui,sans-serif`;
+    g.strokeStyle = THEME_B; g.lineWidth = 7; g.strokeText(banner.text, W / 2, y); g.fillStyle = '#fff'; g.fillText(banner.text, W / 2, y);
+    g.font = `800 ${W / 24}px system-ui,sans-serif`; g.fillStyle = THEME_A; g.fillText(banner.sub, W / 2, y + size * .72);
+  }
+  g.globalAlpha = 1;
+}
+const css = getComputedStyle(document.documentElement), THEME_A = css.getPropertyValue('--a').trim() || '#fff', THEME_B = css.getPropertyValue('--b').trim() || '#fff';
+function shaken(paint) {
+  g.save();
+  if (shake) { const s = shake * 1.6; g.translate((Math.random() - .5) * s, (Math.random() - .5) * s); g.scale(1 + s / W, 1 + s / H); g.translate(-s / 2, -s / 2); }
+  paint();
+  g.restore();
+}
+
+/* one loop. between games the board stays alive at half speed */
+let wasStill = true;
+function loop(now) {
+  frameId = 0;
+  if (!S) return wake(); /* the game itself is not here yet */
+  const gap = lastTime ? now - lastTime : 0;
+  const still = !globalThis.moving?.() && !box.busy && !shake && !flash && !labels.length && !banner && now - touched > 700;
+  if (still && lastTime && gap < (phone ? 60 : 30)) return wake();
+  const dt = Math.max(0, Math.min(.034, gap / 1000));
+  lastTime = now;
+  if (run) { if (!still && !wasStill) watchSpeed(gap); update(dt); }
+  wasStill = still;
+  updateFx(dt);
+  draw();
+  if (run || !calm || box.busy || labels.length || shake) wake(); else lastTime = 0;
+}
+function wake() { if (!frameId) frameId = requestAnimationFrame(loop); }
+if (!calm) wake();
+
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12" stroke-width="4"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+function drawPauseButton() {
+  if (!$('pause')) return;
+  $('pause').innerHTML = run || counting ? PAUSE : PLAY;
+  $('pause').setAttribute('aria-label', run || counting ? 'Παύση' : 'Παίξε');
+}
+function showPanel(title, text, action) {
+  run = paused = false; stopCount();
+  $('ptitle').textContent = title;
+  $('msg').textContent = text;
+  $('go').textContent = action;
+  $('panel').hidden = false;
+  drawPauseButton();
+}
+/* after a pause: three, two, one, so the hands are ready */
+function stopCount() { clearTimeout(counting); counting = 0; $('count')?.remove(); }
+function countdown(n) {
+  stopCount();
+  if (!n) return begin();
+  const el = document.createElement('div');
+  el.id = 'count'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<b>${n}</b>`;
+  frame.append(el);
+  tone(n > 1 ? 440 : 660, .1, { volume: .06 });
+  counting = setTimeout(() => countdown(n - 1), 600);
+}
+function begin() {
+  run = true;
+  lastTime = 0;
+  slowSum = slowCount = 0;
+  drawPauseButton();
+  whoosh(.05);
+  wake();
+}
+function play() {
+  if (run || counting) return;
+  /* a finger or a key that was still down when the game ended must not start the next one */
+  if (S.over && performance.now() - endedAt < 700) return;
+  if (S.over) reset();
+  const back = paused;
+  paused = false;
+  $('panel').hidden = true;
+  if ($('go').dataset.outside) $('go').textContent = 'Παύση';
+  muffle(false);
+  begin();
+}
+function pause() { if (run || counting) { showPanel('Παύση', '', '▶ Συνέχεια'); paused = true; muffle(true); } }
+const toggle = () => run || counting ? pause() : play();
+/* the best score, also of a game that is left in the middle. each game says where it keeps it: globalThis.bestKey */
+const readBest = (key, slot) => { const saved = load(key, slot == null ? 0 : [0, 0, 0]); return (slot == null ? saved : saved[slot]) || 0; };
+function writeBest(key, slot) { if (slot == null) save(key, S.score); else { const saved = load(key, [0, 0, 0]); saved[slot] = S.score; save(key, saved); } }
+let kept = null; /* a game whose score was already written, and the best before it */
+function keepBest() {
+  if (!S || S.over || !globalThis.bestKey) return;
+  const [key, slot] = bestKey(), old = readBest(key, slot);
+  if (!(S.score > old)) return;
+  if (kept?.game !== S) kept = { game: S, old };
+  writeBest(key, slot);
+}
+globalThis.leaving = keepBest;
+addEventListener('pagehide', keepBest);
+/* keep the best score and end the game; slot is for games with one record per speed */
+function finish(title, key, slot) {
+  S.over = true; endedAt = performance.now(); bests = {};
+  const old = kept?.game === S ? kept.old : readBest(key, slot), record = S.score > old;
+  if (record) {
+    writeBest(key, slot);
+    sky.later(.5, () => { confetti(); fireworks(phone ? 3 : 6); });
+    [784, 988, 1175, 1568].forEach((f, i) => chime(f, { wait: .7 + i * .1 }));
+  }
+  showPanel(title, `Σκορ ${S.score}` + (record ? '\n🏆 Νέο ρεκόρ!' : `\nΡεκόρ ${old}`), '↻ Ξανά');
+  muffle(true);
+  tense = false;
+  wake();
+}
+function hearts(n, max = 3) {
+  const el = $('lives');
+  if (el.dataset.n === String(n)) return;
+  if (el.dataset.n) replay(el, 'bump');
+  el.dataset.n = n;
+  el.innerHTML = '♥'.repeat(n) + `<i>${'♥'.repeat(Math.max(0, max - n))}</i>`;
+  el.setAttribute('aria-label', 'Ζωές: ' + n);
+}
+
+$('go').onclick = e => { e.stopPropagation(); e.currentTarget.blur(); toggle(); };
+$('panel').onclick = play;
+if ($('pause')) $('pause').onclick = e => { e.currentTarget.blur(); toggle(); };
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.target.tagName === 'BUTTON') return;
+  if (!run && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); play(); }
+});
+</script>
+<script>
+/* ---------- the rules ----------
+   every player counts his own way: 24 is where the longest road begins, 1 the last point, 25 the bar, 0 off the board.
+   v: 0 πόρτες, 1 πλακωτό, 2 φεύγα. n: how many pieces on each place. pin: whose piece lies trapped on a point of the board.
+   lock: pieces that hit at home stay there for the rest of the turn */
+const spotOf = (v, p, i) => v === 2 ? (p ? (i + 11) % 24 : i - 1) : p ? 24 - i : i - 1;
+const across = (v, i) => v === 2 ? (i + 11) % 24 + 1 : 25 - i;
+const clone = s => ({ v: s.v, n: [s.n[0].slice(), s.n[1].slice()], pin: s.pin.slice(), lock: s.lock.slice() });
+function opening(v) {
+  const s = { v, n: [new Array(26).fill(0), new Array(26).fill(0)], pin: new Array(24).fill(-1), lock: new Array(7).fill(0) };
+  for (const n of s.n) if (v) n[24] = 15; else { n[24] = 2; n[13] = 5; n[8] = 3; n[6] = 5; }
+  return s;
+}
+const allHome = (s, p) => { for (let i = 7; i < 26; i++) if (s.n[p][i]) return false; return true; };
+/* in φεύγα one piece has to get past the other's start before a second one may leave */
+function leader(s, p) { const n = s.n[p]; if (n[0]) return 0; for (let i = 1; i < 12; i++) if (n[i]) return 0; for (let i = 12; i < 24; i++) if (n[i]) return i; return 24; }
+/* where this piece lands with this die, or -1 */
+function landing(s, p, from, die) {
+  const n = s.n[p], v = s.v;
+  if (!n[from] || v === 0 && n[25] && from !== 25) return -1;
+  if (v === 1 && s.pin[spotOf(1, p, from)] === p) return -1;
+  if (v === 0 && from < 7 && n[from] - s.lock[from] < 1) return -1;
+  if (v === 2) { const l = leader(s, p); if (l && l !== from) return -1; }
+  const to = from - die;
+  if (to <= 0) { if (!allHome(s, p)) return -1; if (to < 0) for (let i = from + 1; i < 7; i++) if (n[i]) return -1; return 0; }
+  const o = s.n[1 - p][across(v, to)];
+  if (v === 0 && o > 1 || v === 1 && (o > 1 || s.pin[spotOf(1, p, to)] === p) || v === 2 && o) return -1;
+  if (v === 2 && walled(s, p, from, to)) return -1;
+  return to;
+}
+/* φεύγα: nobody may shut the other in completely */
+function walled(s, p, from, to) {
+  const n = s.n[p], on = i => n[i] - (i === from ? 1 : 0) + (i === to ? 1 : 0) > 0; let run = 1, a = to, b = to;
+  while (run < 6 && a > 1 && on(a - 1)) { a--; run++; } while (run < 6 && b < 24 && on(b + 1)) { b++; run++; }
+  if (run < 6) return false;
+  const t = move(s, p, from, to); for (let i = 1; i < 25; i++) if (t.n[1 - p][i]) for (let d = 1; d < 7; d++) { const e = i - d; if (e <= 0 ? allHome(t, 1 - p) : !t.n[p][across(2, e)]) return false; } return true;
+}
+function move(s, p, from, to) {
+  const t = clone(s), n = t.n[p]; n[from]--; n[to]++;
+  if (t.v === 1 && from < 25) { const f = spotOf(1, p, from); if (t.pin[f] === 1 - p && !n[from]) t.pin[f] = -1; }
+  if (to && t.v < 2) { const a = across(t.v, to), o = t.n[1 - p]; if (o[a] === 1) { if (t.v === 0) { o[a] = 0; o[25]++; if (to < 7) t.lock[to]++; } else t.pin[spotOf(1, p, to)] = 1 - p; } }
+  return t;
+}
+const keyOf = s => s.n[0].join() + '|' + s.n[1].join() + s.lock.join('');
+/* every way to play these dice to the end. as many dice as possible must be used, and the bigger one when only one fits */
+function plays(s, p, dice) {
+  let best = 0; const found = new Map();
+  const walk = (t, left, path) => {
+    let any = false;
+    for (const d of new Set(left)) { const rest = left.slice(); rest.splice(rest.indexOf(d), 1);
+      for (let i = 25; i; i--) if (t.n[p][i]) { const to = landing(t, p, i, d); if (to < 0) continue; any = true; const u = move(t, p, i, to), k = rest.length + keyOf(u); if (seen.has(k)) { first(seen.get(k), path.length ? path[0] : { f: i, t: to, d }); continue; } const way = [...path, { f: i, t: to, d }], o = []; seen.set(k, o); first(o, way[0]); walk(u, rest, way); o.len = way.length; } }
+    if (!any && path.length) { best = Math.max(best, path.length); const k = keyOf(t); if (!found.has(k) || found.get(k).path.length < path.length) found.set(k, { path, s: t }); }
+  }, seen = new Map(), first = () => {};
+  walk(s, dice, []);
+  let list = [...found.values()].filter(x => x.path.length === best);
+  if (best === 1 && dice.length === 2 && dice[0] !== dice[1]) { const m = Math.max(...list.map(x => x.path[0].d)); list = list.filter(x => x.path[0].d === m); }
+  list.best = best; return list;
+}
+/* the first steps that lead to a full play */
+function steps(s, p, dice) {
+  const best = plays(s, p, dice), out = [], need = best.best; if (!need) return out;
+  for (const d of new Set(dice)) { const rest = dice.slice(); rest.splice(rest.indexOf(d), 1);
+    for (let i = 25; i; i--) { if (!s.n[p][i]) continue; const to = landing(s, p, i, d); if (to < 0) continue;
+      if (need === 1 ? dice.length < 2 || dice[0] === dice[1] || best.some(x => x.path[0].d === d) : plays(move(s, p, i, to), p, rest).best === need - 1) out.push({ f: i, t: to, d }); } }
+  return out;
+}
+/* who has won, and how much: null, or { p, points, why }. p is -1 when nobody wins */
+function verdict(s, p) {
+  for (const q of [p, 1 - p]) if (s.n[q][0] === 15) return { p: q, points: s.n[1 - q][0] ? 1 : 2, why: s.n[1 - q][0] ? '' : 'Διπλό!' };
+  if (s.v === 1) { const lost = q => s.n[q][24] === 1 && s.pin[spotOf(1, q, 24)] === q, a = lost(0), b = lost(1); if (a && b) return { p: -1, points: 0, why: 'Και οι δύο μάνες πλακώθηκαν' }; for (const q of [0, 1]) if ((q ? b : a) && !s.n[1 - q][24]) return { p: 1 - q, points: 2, why: 'Πλακώθηκε η μάνα!' }; }
+  return null;
+}
+/* ---------- the computer ---------- */
+const HIT = [0, 11, 12, 14, 15, 15, 17, 6, 6, 5, 3, 2, 3, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1].map(x => x / 36);
+const WORTH = [0, 1, 2, 4, 6.5, 7.5, 5, 6, 3, 2, 2, 1, 1, 1.5, 1, 1, 1, 1, 3, 4, 5, 5.5, 4, 3, 2, 0];
+const pips = (s, p) => { let k = 0; for (let i = 1; i < 26; i++) k += s.n[p][i] * i; return k; };
+const danger = (s, p, i) => { const o = s.n[1 - p], a = across(s.v, i); let safe = 1; for (let d = 1; d <= 24 && a + d <= 25; d++) if (o[a + d] && !(s.v === 1 && a + d < 25 && s.pin[spotOf(1, 1 - p, a + d)] === 1 - p)) safe *= 1 - HIT[d]; return 1 - safe; };
+/* how good the board is for p, whose turn has just ended */
+function judge(s, p) {
+  const me = s.n[p], it = s.n[1 - p], q = 1 - p, end = verdict(s, p); if (end) return end.p < 0 ? 0 : (end.p === p ? 900 : -900) * end.points;
+  let v = 0, last = 0, far = 0; for (let i = 1; i < 26; i++) { if (me[i]) last = i; if (it[i]) far = i; }
+  const race = s.v !== 1 && last + far < 25 && s.v === 0;
+  if (race) { v = (pips(s, q) - pips(s, p)) * 1.2 + (me[0] - it[0]) * 6; for (let i = 1; i < 4; i++) v -= me[i] * .5; return v; }
+  const ahead = pips(s, q) - pips(s, p);
+  if (s.v === 0) {
+    let mine = 0, his = 0, run = 0; for (let i = 1; i < 7; i++) { mine += me[i] > 1; his += it[i] > 1; }
+    v = ahead * .55 + (me[0] - it[0]) * 5;
+    for (let i = 1; i < 25; i++) {
+      if (me[i] > 1) { v += WORTH[i]; run++; if (run > 3) v += run * 1.6; } else run = 0; if (it[i] > 1) v -= WORTH[i] * .9; if (me[i] > 3) v -= (me[i] - 3) * 1.1;
+      if (me[i] === 1) v -= danger(s, p, i) * (5 + (25 - i) * .8 + his * 3.2);
+    }
+    v += it[25] * (9 + mine * 5) - me[25] * (9 + his * 5);
+  } else if (s.v === 1) {
+    v = ahead * .4 + (me[0] - it[0]) * 5;
+    for (let i = 1; i < 25; i++) {
+      const f = spotOf(1, p, i);
+      if (s.pin[f] === p) v -= 9 + i * 1.15; else if (s.pin[f] === q) v += 9 + across(1, i) * 1.15;
+      else if (me[i] === 1) v -= danger(s, p, i) * (i === 24 ? 75 : 7 + i); else if (me[i] > 1) v += 1.4 + (i < 13 ? 1.2 : 0);
+      if (me[i] > 4 && i < 24) v -= (me[i] - 4) * .6;
+    }
+  } else {
+    v = ahead * .5 + (me[0] - it[0]) * 5; let run = 0;
+    for (let i = 1; i < 25; i++) { if (me[i]) { run++; v += 1.5 + (run > 2 ? run * 1.3 : 0); if (me[i] > 2 && i < 24) v -= (me[i] - 2) * .5; } else run = 0; }
+    for (let i = 7; i < 25; i++) if (it[i]) for (let d = 1; d < 7; d++) if (i - d > 0 && me[across(2, i - d)]) v += Math.min(4, it[i]) * .55;
+    for (let i = 7; i < 25; i++) if (me[i]) for (let d = 1; d < 7; d++) if (i - d > 0 && it[across(2, i - d)]) v -= Math.min(4, me[i]) * .55;
+    v -= me[24] * .7;
+  }
+  return v;
+}
+const ROLLS = []; for (let a = 1; a < 7; a++) for (let b = a; b < 7; b++) ROLLS.push([a === b ? [a, a, a, a] : [b, a], a === b ? 1 : 2]);
+/* the best play for p. level 0 errs, 1 looks at the board, 2 also thinks what the other may roll. a generator, so that the page keeps breathing */
+function* choose(s, p, dice, level) {
+  const list = plays(s, p, dice); if (!list.best) return [];
+  for (const x of list) { x.s.lock = x.s.lock.map(() => 0); x.v = judge(x.s, p) + (Math.random() + Math.random() - 1) * [26, 5, 0][level]; }
+  list.sort((a, b) => b.v - a.v);
+  if (level < 2 || list.length < 2 || list[0].v > 800) return list[0].path;
+  const top = list.slice(0, 7).filter(x => x.v > list[0].v - 22);
+  /* looking ahead has a limit: what is not worked out in time is left out */
+  for (const x of top) { if (x !== top[0] && globalThis.thought > 600) { x.v2 = -1e9; continue; } let sum = 0; for (const [d, w] of ROLLS) { let worst = Infinity; const all = plays(x.s, 1 - p, d); if (!all.best) worst = judge(x.s, p); else for (const y of all) { const k = -judge(y.s, 1 - p); if (k < worst) worst = k; } sum += worst * w; yield; } x.v2 = sum / 36 * (s.v === 1 ? 1 : .5) + x.v; }
+  top.sort((a, b) => b.v2 - a.v2); return top[0].path;
+}
+/* ---------- the board ----------
+   u runs along the long side, v across it. on a phone the board stands up: u goes down, v to the right, so player 1 has his home at the lower right */
+const tall = H > W, L = 900, B = 620, RIM = 26, BAR = 46, TRAY = 62, COLW = (L - RIM * 2 - BAR - TRAY - 14) / 12, R = COLW * .47, LONG = B * .405, THICK = 11;
+const xy = (u, v) => tall ? [v, u] : [u, v];
+const colU = c => RIM + c * COLW + COLW / 2 + (c > 5 ? BAR : 0), MID = RIM + 6 * COLW + BAR / 2, OUT = L - RIM - TRAY / 2 + 4;
+const colOf = f => f < 12 ? 11 - f : f - 12, low = f => f < 12;
+const WHO = ['Λευκά', 'Μαύρα'], GAMES = ['Πόρτες', 'Πλακωτό', 'Φεύγα'], GOAL = 5, TONE = ['#f6ead0', '#3b2a2e'];
+let mode = load('tv-mode', 1), kind = [0, 1, 2, 3].includes(load('tv-kind', 3)) ? load('tv-kind', 3) : 3, wins = load('tv-wins', [0, 0, 0]);
+const solo = () => mode < 3, human = p => p === 0 || !solo();
+/* chips: id 0-14 white, 15-29 black. piles hold the ids from the lowest to the highest */
+const chips = Array.from({ length: 30 }, (_, id) => ({ id, p: id < 15 ? 0 : 1, x: W / 2, y: H / 2, z: 0, X: 0, Y: 0, Z: 0, wait: 0 }));
+const bones = [0, 1].map(i => ({ n: 1, t: 1, x: 0, y: 0, a: 0, i, seen: false, used: false }));
+/* the place of the k-th piece in a pile of a point, of the bar (24, 25) or of a tray (26, 27) */
+function seat(f, k, p) {
+  if (f < 24) { let row = 0, n = 5, j = k; while (j >= n && n > 1) { j -= n; n--; row++; } const v = RIM + R + 2 + (j + row * .5) * R * 1.98; return [...xy(colU(colOf(f)), low(f) ? B - v : v), row * THICK]; }
+  if (f < 26) return [...xy(MID, B / 2 + (p ? -1 : 1) * (R * 1.3 + (k % 4) * R * 1.9)), 14 + (k / 4 | 0) * THICK];
+  return [...xy(OUT, p ? RIM + 14 + k * 15.5 : B - RIM - 14 - k * 15.5), 0];
+}
+/* puts every piece where the piles say it belongs */
+function settle(now) {
+  S.piles.forEach((list, f) => list.forEach((id, k) => { const c = chips[id], [x, y, z] = seat(f, k, c.p); c.X = x; c.Y = y; c.Z = z; c.f = f; c.k = k; if (now) { c.x = x; c.y = y; c.z = z; c.wait = 0; } }));
+}
+const pileOf = (p, i) => i === 25 ? 24 + p : i === 0 ? 26 + p : spotOf(S.s.v, p, i);
+function stack() { const piles = Array.from({ length: 28 }, () => []), next = [0, 15]; for (const p of [0, 1]) for (let i = 25; i >= 0; i--) for (let k = 0; k < S.s.n[p][i]; k++) { const f = pileOf(p, i); if (f < 24 && S.s.pin[f] === p) piles[f].unshift(next[p]++); else piles[f].push(next[p]++); } return piles; }
+function fresh(v, first) {
+  S = { v: 2, s: opening(v), score: S?.score ?? [0, 0], turn: 0, phase: 'first', left: [], rolled: null, past: [], over: false, done: false, first, games: S?.games ?? 0 };
+  S.piles = stack(); settle(false); chips.forEach((c, i) => { c.wait = calm ? 0 : i % 15 * .035; }); pickUp(null); thinking = null; rest = 0; waits = [];
+  for (const d of bones) d.seen = false;
+}
+function reset() {
+  S = null; fresh(kind === 3 ? 0 : kind, null); tense = false; settle(true); store();
+  showPanel('Τάβλι', (kind === 3 ? 'Πόρτες, πλακωτό, φεύγα με τη σειρά.' : GAMES[kind] + '.') + `\nΠρώτος στους ${GOAL} πόντους.`, '▶ Παίξε'); say(''); draw();
+}
+const say = t => { if ($('say').textContent !== t) $('say').textContent = t; };
+const name = p => solo() ? p ? 'Ο υπολογιστής' : 'Εσύ' : WHO[p];
+/* ---------- a turn ---------- */
+var thought = 0; let thinking = null, rest = 0, queue = [], held = null, aim = [], open = [];
+globalThis.moving = () => run && (bones.some(d => d.seen && d.t < 1) || chips.some(c => Math.abs(c.x - c.X) + Math.abs(c.y - c.Y) + Math.abs(c.z - c.Z) > .3) || !!held?.drag || !!thinking || rest > 0);
+function throwDice(a, b, p, both = true) {
+  bones.forEach((d, i) => { if (!both && i !== p) return; d.n = i ? b : a; d.t = calm ? 1 : 0; d.seen = true; d.used = false; d.spin = 2 + Math.random() * 3; d.a = (Math.random() - .5) * .7; const side = both ? p ? .27 : .73 : i ? .27 : .73, u = RIM + (L - TRAY - RIM) * side; const at = xy(u + (both ? (i - .5) * 92 : 0), B / 2 + (both ? (Math.random() - .5) * 26 : 0)); d.x = at[0]; d.y = at[1]; d.from = xy(u + (p ? -1 : 1) * 60, p ? B * .1 : B * .9); });
+  for (let i = 0; i < 7; i++) { hiss(.03, { from: 2600 - i * 130, to: 1200, volume: .1 - i * .01, wait: i * .065 + Math.random() * .03, echo: .05 }); tone(300 + Math.random() * 160, .03, { volume: .04, wait: i * .065, echo: 0 }); } buzz(20);
+}
+const d6 = () => 1 + Math.random() * 6 | 0;
+function roll() {
+  if (S.phase === 'first') {
+    /* one die each: the bigger one begins, with a new throw of both dice */
+    let a = d6(), b = d6(); if (S.first != null) { S.turn = S.first; S.phase = 'roll'; return roll(); }
+    throwDice(a, b, 0, false); bones[1].t = calm ? 1 : -.15; throwDiceSide(1, b); S.phase = 'wait';
+    later(1.15, () => { if (a === b) { S.phase = 'first'; say('Ισοπαλία, ξαναρίξτε.'); if (!human(0)) return; buttons(); return; } S.turn = a > b ? 0 : 1; S.phase = 'roll'; say(`${a} – ${b}: ${solo() && !S.turn ? 'αρχίζεις εσύ' : 'αρχίζει ' + (solo() ? 'ο υπολογιστής' : 'όποιος έχει τα ' + WHO[S.turn].toLowerCase())}.`); buttons(); if (!human(S.turn)) later(.7, roll); });
+    buttons(); return;
+  }
+  if (S.phase !== 'roll') return;
+  const a = d6(), b = d6(); throwDice(a, b, S.turn); S.rolled = [a, b]; S.left = a === b ? [a, a, a, a] : [a, b]; S.past = []; S.phase = 'wait'; buttons();
+  later(calm ? .1 : .85, () => {
+    const all = steps(S.s, S.turn, S.left); S.phase = 'move'; if (a === b) { label(bones[0].x + 46 * !tall, bones[0].y - 40, 'Διπλές!', '#ffe27a'); chime(880, { volume: .04 }); }
+    if (!all.length) { say(`${a} – ${b}: ${human(S.turn) && solo() ? 'δεν παίζεις' : 'δεν παίζει'}.`); tone(200, .2, { to: 150, volume: .06 }); S.phase = 'wait'; later(1.3, pass); buttons(); return; }
+    open = all; say(human(S.turn) ? S.s.v === 0 && S.s.n[S.turn][25] ? 'Βάλε πρώτα το χτυπημένο πούλι.' : 'Διάλεξε πούλι.' : 'Ο υπολογιστής σκέφτεται…');
+    if (!human(S.turn)) thought = 0, thinking = choose(clone(S.s), S.turn, S.left, mode); buttons();
+  });
+}
+function throwDiceSide(i, n) { const d = bones[i], at = xy(RIM + (L - TRAY - RIM) * .27, B / 2); d.n = n; d.seen = true; d.used = false; d.x = at[0]; d.y = at[1]; d.from = xy(RIM + (L - TRAY - RIM) * .2, B * .1); }
+/* small waits that belong to the game, not to the clock on the wall */
+let waits = []; const later = (t, act) => { waits.push({ t, act }); rest = Math.max(rest, t); };
+function play1(m, quiet) {
+  const p = S.turn, from = pileOf(p, m.f), to = pileOf(p, m.t), before = S.s;
+  S.past.push({ s: before, piles: S.piles.map(x => x.slice()), left: S.left.slice(), used: bones.map(d => d.used) }); if (S.past.length > 4) S.past.shift();
+  S.s = move(before, p, m.f, m.t); S.left.splice(S.left.indexOf(m.d), 1);
+  const id = S.piles[from].pop(), c = chips[id];
+  if (S.s.n[1 - p][25] > before.n[1 - p][25]) { const o = S.piles[to].pop(); S.piles[24 + 1 - p].push(o); S.piles[to].push(id); hitAt(c, to, 'Χτύπημα!'); }
+  else { S.piles[to].push(id); if (to < 24 && before.pin[to] < 0 && S.s.pin[to] === 1 - p) hitAt(c, to, 'Πλάκωμα!'); }
+  settle(); pickUp(null); markDice();
+  clack(m.t === 0); if (m.t === 0) { const [x, y] = xy(OUT, p ? 120 : B - 120); burst(x, y, '#ffe2a0', 8, 120, { r: 4 }); }
+  const e = verdict(S.s, p); if (e) return end(e);
+  open = S.left.length ? steps(S.s, p, S.left) : [];
+  if (!open.length) { S.phase = 'done'; if (human(p)) say(S.left.length ? 'Δεν έχεις άλλη κίνηση. Πάτα «Τέλος».' : 'Πάτα «Τέλος» ή τα ζάρια.'); }
+  buttons(); store();
+}
+function hitAt(c, to, word) { const [x, y] = seat(to, S.piles[to].length - 1, c.p); sky.later(.28, () => { ring(x, y, '#ffb04a', 74, .5, 6); burst(x, y, ['#ffd58a', '#ff8a4a'], 12, 200, { kind: 'streak', r: 4 }); quake(4); thud(.2); buzz(25); label(x, y - 30, word, '#ffe27a'); }); }
+const clack = soft => { hiss(.05, { from: 2300, to: 800, volume: soft ? .07 : .14, wait: .2, echo: .08 }); tone(240, .05, { to: 120, volume: .1, wait: .2, echo: .05 }); };
+function markDice() { const r = S.rolled; if (!r) return; if (r[0] === r[1]) { const gone = 4 - S.left.length; bones[0].used = gone > 1; bones[1].used = gone > 3; } else { bones[0].used = !S.left.includes(r[0]); bones[1].used = !S.left.includes(r[1]); } }
+function undo() {
+  if (!S.past.length || !human(S.turn) || S.done || !/move|done/.test(S.phase)) return;
+  waits = []; rest = 0; const o = S.past.pop(); S.s = o.s; S.piles = o.piles; S.left = o.left; S.phase = 'move'; settle(); markDice(); open = steps(S.s, S.turn, S.left); pickUp(null); say('Διάλεξε πούλι.'); hiss(.12, { from: 2600, to: 900, volume: .05 }); buttons(); store();
+}
+function pass() { S.s.lock.fill(0); S.turn = 1 - S.turn; S.phase = 'roll'; S.past = []; S.left = []; S.rolled = null; open = []; pickUp(null); tense = S.s.n[0][0] > 11 || S.s.n[1][0] > 11; buttons(); store(); if (!human(S.turn)) { say('Παίζει ο υπολογιστής.'); later(.45, roll); } else say(solo() ? 'Σειρά σου: ρίξε τα ζάρια.' : `Παίζουν τα ${WHO[S.turn].toLowerCase()}.`); }
+function end(e) {
+  S.done = true; S.phase = 'over'; open = []; buttons(); if (e.p >= 0) S.score[e.p] += e.points; S.games++; S.lastWin = e.p;
+  const match = S.score.some(x => x >= GOAL), good = e.p === 0 || !solo(), points = e.points === 1 ? 'ένα πόντο' : e.points + ' πόντους';
+  say(e.p < 0 ? 'Ισοπαλία.' : `${name(e.p)}: +${e.points}`); store();
+  later(calm ? .2 : .9, () => {
+    S.match = match;
+    if (e.p < 0) showPanel('Ισοπαλία', e.why, '▶ Επόμενο');
+    else if (match) { if (solo() && !e.p) { wins[mode]++; save('tv-wins', wins); } showPanel(solo() ? e.p ? 'Έχασες το παιχνίδι' : 'Κέρδισες!' : `Νίκη: ${WHO[e.p]}!`, `${S.score[0]} – ${S.score[1]}` + (solo() && !e.p ? `\nΝίκες σε αυτό το επίπεδο: ${wins[mode]}` : ''), '↻ Νέο παιχνίδι'); if (good) { winTune(); confetti(); fireworks(phone ? 4 : 8, ['#ffd58a', '#ff9a4a', '#fff']); } else loseTune(); }
+    else { const next = kind === 3 ? (S.s.v + 1) % 3 : kind; showPanel(solo() ? e.p ? 'Χάθηκε το παρτί' : 'Κέρδισες το παρτί' : `${WHO[e.p]}: παρτί`, [e.why, `+${points} · Σκορ ${S.score[0]} – ${S.score[1]}`, kind === 3 ? 'Συνέχεια με ' + GAMES[next].toLowerCase() : ''].filter(Boolean).join('\n'), '▶ Επόμενο'); if (good) { tune([523, 659, 784, 1047]); confetti(60); } else tone(330, .4, { to: 165, volume: .07 }); }
+    endedAt = performance.now(); store(); wake();
+  });
+}
+/* the button of the panel: go on, next part, or a new match */
+const engineBegin = begin;
+begin = () => {
+  if (S.done) { const { score, games, match, lastWin } = S; if (match) { S = null; fresh(kind === 3 ? 0 : kind, null); } else { const v = kind === 3 ? (S.s.v + 1) % 3 : kind; fresh(v, lastWin < 0 ? null : lastWin); S.score = score; S.games = games; } }
+  engineBegin(); hail();
+};
+function hail() {
+  waits = []; rest = 0; held = null; thinking = null; for (const d of bones) if (!S.rolled) d.seen = false; buttons();
+  if (S.phase === 'first') { announce(GAMES[S.s.v], `Σκορ ${S.score[0]} – ${S.score[1]}`); if (S.first != null) { S.turn = S.first; S.phase = 'roll'; } else { say('Ρίξε για να δούμε ποιος αρχίζει.'); buttons(); return; } }
+  if (S.phase === 'wait') S.phase = S.rolled ? 'move' : 'roll';
+  if (S.phase === 'move' || S.phase === 'done') { open = S.left.length ? steps(S.s, S.turn, S.left) : []; S.phase = open.length ? 'move' : 'done'; bones.forEach((d, i) => { const at = xy(RIM + (L - TRAY - RIM) * (S.turn ? .27 : .73) + (i - .5) * 92, B / 2); d.n = S.rolled[i]; d.seen = true; d.t = 1; d.x = at[0]; d.y = at[1]; d.a = .2 - i * .5; }); markDice(); if (!human(S.turn)) { if (open.length) thinking = choose(clone(S.s), S.turn, S.left, mode); else pass(); } else say(open.length ? 'Διάλεξε πούλι.' : 'Πάτα «Τέλος».'); }
+  else if (S.phase === 'roll') { if (!human(S.turn)) later(.6, roll); else say(solo() ? 'Σειρά σου: ρίξε τα ζάρια.' : `Παίζουν τα ${WHO[S.turn].toLowerCase()}.`); }
+  buttons();
+}
+function buttons() {
+  const me = run && human(S.turn), a = $('act'); a.textContent = S.phase === 'done' ? '✓ Τέλος' : '🎲 Ρίξε'; a.disabled = !(run && (S.phase === 'first' || me && (S.phase === 'roll' || S.phase === 'done'))); $('undo').disabled = !(me && S.past.length && /move|done/.test(S.phase));
+}
+function act() { if (!run) return; if (S.phase === 'first' || S.phase === 'roll' && human(S.turn)) roll(); else if (S.phase === 'done' && human(S.turn)) pass(); }
+function update(dt) {
+  if (waits.length) { for (const w of waits) w.t -= dt; const due = waits.filter(w => w.t <= 0); if (due.length) { waits = waits.filter(w => w.t > 0); for (const w of due) w.act(); } }
+  rest = Math.max(0, rest - dt);
+  if (thinking) { const from = performance.now(), until = from + 7; let r; do r = thinking.next(); while (!r.done && performance.now() < until); thought += performance.now() - from; if (r.done) { thinking = null; r.value.forEach((m, i) => later(.35 + i * .46, () => play1(m))); later(.35 + r.value.length * .46 + .35, () => { if (!S.done) pass(); }); } }
+  for (const d of bones) if (d.t < 1) d.t = Math.min(1, d.t + dt * 1.45);
+  for (const c of chips) {
+    if (held?.drag && held.id === c.id) continue;
+    if (c.wait > 0) { c.wait -= dt; continue; }
+    const k = calm ? 1 : 1 - Math.exp(-dt * 11), dx = c.X - c.x, dy = c.Y - c.y, far = Math.hypot(dx, dy); c.x += dx * k; c.y += dy * k; if (far < .4) { c.x = c.X; c.y = c.Y; }
+    const z = c.Z + Math.min(56, far * .55) + (held?.id === c.id ? 16 : 0); c.z += (z - c.z) * (calm ? 1 : 1 - Math.exp(-dt * 18)); if (Math.abs(z - c.z) < .15) c.z = z;
+  }
+}
+/* ---------- choosing and carrying a piece ---------- */
+function pickUp(i) { /* i: the place on the road of the player, or null */
+  held = null; aim = []; if (i == null) return;
+  const own = open.filter(m => m.f === i); if (!own.length) return;
+  held = { i, id: S.piles[pileOf(S.turn, i)].at(-1) }; aim = own.map(m => ({ t: m.t, path: [m] }));
+  /* the same piece may go on with the next dice */
+  const walk = (s, left, path) => { const last = path.at(-1); for (const m of steps(s, S.turn, left)) { if (m.f !== last.t || aim.some(a => a.t === m.t)) continue; const way = [...path, m], rest = left.slice(); rest.splice(rest.indexOf(m.d), 1); aim.push({ t: m.t, path: way }); if (rest.length) walk(move(s, S.turn, m.f, m.t), rest, way); } };
+  for (const m of own) { const rest = S.left.slice(); rest.splice(rest.indexOf(m.d), 1); if (rest.length && m.t) walk(move(S.s, S.turn, m.f, m.t), rest, [m]); }
+}
+function go(a) { a.path.forEach((m, i) => { if (i) later(i * .3, () => { /* still allowed? the player may have taken the first step back */ if (S.phase === 'move' && open.some(o => o.f === m.f && o.t === m.t && o.d === m.d)) play1(m); }); else play1(m); }); }
+const point = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; return [x, y, ...(tall ? [y, x] : [x, y])]; };
+/* which pile lies under this place */
+function under(u, v) {
+  if (u > L - RIM - TRAY - 4) return v > B / 2 ? 26 : 27;
+  if (Math.abs(u - MID) < BAR / 2 + 4) return v > B / 2 ? 24 : 25;
+  const c = Math.max(0, Math.min(11, Math.floor((u - RIM - (u > MID ? BAR : 0)) / COLW))); return v > B / 2 ? 11 - c : 12 + c;
+}
+const placeOf = (p, f) => { for (let i = 25; i >= 0; i--) if (pileOf(p, i) === f) return i; return -1; };
+frame.addEventListener('pointerdown', e => {
+  if (!run || e.button || e.target.closest('button') || held?.drag) return;
+  const [x, y, u, v] = point(e), p = S.turn; if (!human(p)) return;
+  if (S.phase === 'first' || S.phase === 'roll') { if (bones.every(d => !d.seen) || Math.abs(v - B / 2) < 80) act(); return; }
+  if (S.phase === 'done') { if (bones.some(d => Math.hypot(d.x - x, d.y - y) < 46)) act(); return; }
+  if (S.phase !== 'move') return;
+  const f = under(u, v), i = placeOf(p, f), goal = held && aim.find(a => pileOf(p, a.t) === f);
+  if (goal) { go(goal); return; }
+  if (i > 0 && open.some(m => m.f === i) && f !== 26 + p) { const again = held?.i === i; pickUp(i); held.again = again; held.pointer = e.pointerId; held.x0 = x; held.y0 = y; tone(420, .05, { volume: .04, echo: 0 }); try { frame.setPointerCapture(e.pointerId); } catch {} }
+  else { if (held) pickUp(null); if (i > 0 && S.s.n[p][i]) { tone(170, .07, { type: 'square', volume: .02 }); say(S.s.v === 0 && S.s.n[p][25] ? 'Βάλε πρώτα το χτυπημένο πούλι.' : S.s.v === 2 && leader(S.s, p) && leader(S.s, p) !== i ? 'Πρώτα ένα πούλι περνάει την αφετηρία του άλλου.' : 'Αυτό το πούλι δεν παίζει με αυτή τη ζαριά.'); } }
+});
+frame.addEventListener('pointermove', e => {
+  if (!held || held.pointer !== e.pointerId) return; const [x, y, u, v] = point(e);
+  if (!held.drag && Math.hypot(x - held.x0, y - held.y0) < 12) return;
+  held.drag = true; const c = chips[held.id]; c.x = x; c.y = y - (e.pointerType === 'touch' ? R * 1.5 : 0); c.z = 46; const f = under(u, v); held.over = aim.find(a => pileOf(S.turn, a.t) === f);
+});
+function letGo(e, cancelled) {
+  if (!held || held.pointer !== e.pointerId) return; const q = held; held.pointer = null;
+  if (q.drag) { q.drag = false; const goal = !cancelled && q.over; if (goal) go(goal); else pickUp(null); return; }
+  if (cancelled) return;
+  /* a tap: with one way to go the piece goes at once */
+  if (aim.length === 1 && !q.again) { go(aim[0]); return; } if (q.again) pickUp(null); else say('Πού θα πάει;');
+}
+frame.addEventListener('pointerup', e => letGo(e)); frame.addEventListener('pointercancel', e => letGo(e, true));
+$('act').onclick = e => { if (e.detail) e.currentTarget.blur(); act(); }; $('undo').onclick = e => { if (e.detail) e.currentTarget.blur(); undo(); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'BUTTON' || e.ctrlKey && e.code !== 'KeyZ' || e.repeat || !run) return;
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (S.phase === 'move' && human(S.turn)) { const a = aim[cursor % Math.max(1, aim.length)]; if (held && a) go(a); } else act(); }
+  else if (e.code === 'Backspace' || e.code === 'KeyZ') { e.preventDefault(); undo(); }
+  else if (/Arrow/.test(e.code) && S.phase === 'move' && human(S.turn)) { e.preventDefault(); const list = [...new Set(open.map(m => m.f))]; if (/Left|Right/.test(e.code)) { const k = held ? list.indexOf(held.i) : -1; pickUp(list[(k + (e.code === 'ArrowRight' ? 1 : list.length - 1 + (k < 0))) % list.length]); cursor = 0; } else cursor++; }
+});
+let cursor = 0;
+const begun = () => S && !S.done && (S.past.length || S.rolled || S.score[0] + S.score[1] || S.phase !== 'first');
+const change = act => begun() ? ask('Νέο παιχνίδι;', 'Αυτό που παίζεις τώρα θα χαθεί.', 'Ναι, νέο', act) : act();
+function mark() { for (const b of $('games').children) b.setAttribute('aria-pressed', +b.dataset.m === kind); for (const b of $('modes').children) b.setAttribute('aria-pressed', +b.dataset.m === mode); }
+$('games').onclick = e => { const m = e.target.dataset.m; if (m == null) return; e.target.blur(); if (+m === kind && begun()) return; change(() => { kind = +m; save('tv-kind', kind); mark(); reset(); }); };
+/* another opponent can sit down in the middle of the game */
+$('modes').onclick = e => { const m = e.target.dataset.m; if (m == null) return; e.target.blur(); if (+m === mode) return; if (!!solo() !== (+m < 3) && begun()) { change(() => { mode = +m; save('tv-mode', mode); mark(); reset(); }); return; } mode = +m; save('tv-mode', mode); mark(); };
+/* one question before something is thrown away */
+function ask(title, text, yes, act) {
+  document.querySelector('dialog')?.remove();
+  const d = document.createElement('dialog');
+  d.className = 'ask';
+  d.innerHTML = '<strong></strong><p></p><div><button class="no">Όχι, συνέχισε</button><button class="big yes"></button></div>';
+  d.querySelector('strong').textContent = title; d.querySelector('p').textContent = text; d.querySelector('.yes').textContent = yes;
+  d.querySelector('.no').onclick = () => d.close();
+  d.querySelector('.yes').onclick = () => { d.close(); act(); };
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.addEventListener('keydown', e => e.stopPropagation());
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+  tone(520, .08, { volume: .04 });
+}
+const asking = () => !!document.querySelector('dialog[open]');
+/* ---------- music and scenery ---------- */
+setSong({
+  bpm: 108, bar: 16, chords: 'Dm Dm Gm A7 Dm Bb Gm A7', order: ['str bass', 'str bass tune', 'str bass drum', 'str bass drum tune2'],
+  parts: {
+    str: { inst: 'pluck', pat: ['0.c.0.c.0.c.0.c.', '0.c.0.c.0.c.0.2.'], base: 50, vol: .016, echo: .25 }, bass: { inst: 'bass', pat: ['0...0...2...1...'], base: 38, vol: .09 }, drum: { inst: 'conga', pat: ['x..x..x.x..x..x.'], vol: .05, echo: .2 },
+    tune: { inst: 'pluck', vol: .05, echo: .5, mel: 'D5/2 E5/2 F5/2 E5/2 D5/4 A4/4 D5/2 E5/2 F5/2 G5/2 A5/8 A#5/2 A5/2 G5/2 F5/2 G5/4 D5/4 C#5/2 E5/2 G5/2 F5/2 E5/8 F5/2 E5/2 D5/2 F5/2 A5/4 D6/4 D6/2 C6/2 A#5/2 A5/2 G5/8 A#5/2 A5/2 G5/2 F5/2 E5/4 D5/4 C#5/2 D5/2 E5/2 C#5/2 D5/8' },
+    tune2: { inst: 'flute', vol: .024, echo: .7, mel: 'A5/8 F5/8 G5/4 F5/4 E5/8 D5/8 A#5/8 A5/12 E5/4 F5/8 D5/8 D5/8 F5/8 G5/8 A#5/8 A5/16' },
+  },
+});
+scenery({
+  still: [
+    (c, w, h) => { wash(c, w, h, [[0, '#2b1710'], [.5, '#4a2814'], [1, '#170b07']]); const s = Math.max(w, h); c.drawImage(clouds(220, 220, 5, 26, (v, x, y) => { const k = Math.sin((y * 60 + v * 14)) * .5 + .5; return [255, 190, 120, k * 26]; }, 3), 0, 0, s, s); pool(c, w * .5, h * .3, s * .6, '#ffb86040'); },
+    (c, w, h) => { /* the vine of the coffee house hangs in from the corners, a cup stands on the table */
+      if (w < 700) c.globalAlpha = .45; for (const [x, k] of [[0, 1], [w, -1]]) for (let i = 0; i < (w > 700 ? 11 : 6); i++) { const a = x + k * (20 + i * 27 + (i % 3) * 9), b = 10 + Math.abs(Math.sin(i * 2.1)) * 34 * (1 - i / 16), r = 15 + (i * 7) % 9; c.fillStyle = ['#3f7a35', '#5a9a42', '#2f6230'][i % 3]; c.beginPath(); for (let q = 0; q < 5; q++) { const t = q * 1.257 + i; c.moveTo(a, b); c.ellipse(a + Math.cos(t) * r * .55, b + Math.sin(t) * r * .55, r * .62, r * .4, t, 0, 7); } c.fill(); if (i % 4 === 2) for (let q = 0; q < 9; q++) { c.fillStyle = q % 2 ? '#6a3a8a' : '#8a52ac'; c.beginPath(); c.arc(a + (q % 3 - 1) * 8 + (q / 3 | 0) % 2 * 4, b + 24 + (q / 3 | 0) * 9, 5.4, 0, 7); c.fill(); } }
+      c.globalAlpha = 1; if (w > 1000) for (const [x, y] of [[w * .09, h * .78]]) { c.fillStyle = '#0006'; c.beginPath(); c.arc(x + 6, y + 9, 54, 0, 7); c.fill(); for (const [r, col] of [[52, '#e9e4da'], [47, '#fffdf6'], [31, '#d8d0c0'], [29, '#fffdf8'], [24, '#2c150a'], [22, '#4a2712']]) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } for (let i = 0; i < 16; i++) { c.fillStyle = '#9a643a'; c.beginPath(); c.arc(x + Math.cos(i * 2.4) * (i + 3), y + Math.sin(i * 2.4) * (i + 3), 1.6, 0, 7); c.fill(); } }
+    },
+  ],
+  live: (() => { const dust = drifters(30, r => [r(), r(), r() * 6, .4 + r()]); return (c, w, h, t) => { shine(c, w * .5, -h * .05, h * (.7 + Math.sin(t * .7) * .012), '#ffcf8a', .3); for (const [x, y, p, s] of dust) shine(c, ((x + t * .004 * s + Math.sin(t * .3 + p) * .02) % 1) * w, ((y - t * .006 * s) % 1 + 1) % 1 * h, 2 + s * 3, '#ffdfa8', .2 + .45 * Math.max(0, Math.sin(t * .9 * s + p))); }; })(),
+});
+/* ---------- pictures ---------- */
+/* the grain of a plank, drawn along the long side */
+function grain(c, w, h, one, two, seed, dark = '#2a0f0455') { const f = c.createLinearGradient(0, 0, w, h); f.addColorStop(0, one); f.addColorStop(1, two); c.fillStyle = f; c.fillRect(0, 0, w, h); const r = dice(seed); for (let i = 0; i < h / 2.1; i++) { const y = r() * h, a = r() * 6, b = 1 + r() * 4; c.strokeStyle = r() < .5 ? dark : '#ffd9a022'; c.lineWidth = .4 + r() * 1.3; c.beginPath(); for (let x = 0; x <= w; x += 24) c.lineTo(x, y + Math.sin(x * .008 + a) * b + Math.sin(x * .03 + a * 3) * .8); c.stroke(); } }
+/* the floor of the two halves with the points, in board measures */
+function paintFloor(c, flatRim = true) {
+  c.save(); if (tall) { c.transform(0, 1, 1, 0, 0, 0); }
+  grain(c, L, B, '#6a3415', '#4a200c', 3);
+  for (const x of [RIM, MID + BAR / 2]) { c.save(); c.beginPath(); c.rect(x, RIM, COLW * 6, B - RIM * 2); c.clip(); c.translate(x, RIM); grain(c, COLW * 6, B - RIM * 2, '#e0b070', '#c98f4e', x | 0, '#7a420f38'); c.restore(); }
+  for (let f = 0; f < 24; f++) { const u = colU(colOf(f)), s = low(f) ? -1 : 1, y = low(f) ? B - RIM : RIM, odd = (colOf(f) + (low(f) ? 1 : 0)) % 2, q = c.createLinearGradient(0, y, 0, y + s * LONG); q.addColorStop(0, odd ? '#7c1f16' : '#2d4a3a'); q.addColorStop(1, odd ? '#b5432a' : '#4f7d5c'); c.fillStyle = q; c.beginPath(); c.moveTo(u - COLW * .46, y); c.lineTo(u, y + s * LONG); c.lineTo(u + COLW * .46, y); c.fill(); c.strokeStyle = '#ffe2a890'; c.lineWidth = 1.4; c.stroke(); c.strokeStyle = '#ffffff28'; c.lineWidth = 1; c.beginPath(); c.moveTo(u - COLW * .3, y + s * 4); c.lineTo(u, y + s * LONG * .72); c.lineTo(u + COLW * .3, y + s * 4); c.stroke(); }
+  for (const x of [RIM + COLW * 3, MID + BAR / 2 + COLW * 3]) { c.save(); c.translate(x, B / 2); c.strokeStyle = '#8a4a1a90'; c.fillStyle = '#8a4a1a40'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 34, 0, 7); c.stroke(); for (let i = 0; i < 16; i++) { c.rotate(Math.PI / 8); c.beginPath(); c.moveTo(-3, -11); c.lineTo(0, i % 2 ? -24 : -31); c.lineTo(3, -11); c.fill(); } c.restore(); }
+  c.fillStyle = '#1e0b05'; c.beginPath(); c.roundRect(L - RIM - TRAY + 6, RIM, TRAY - 4, B / 2 - RIM - 12, 7); c.roundRect(L - RIM - TRAY + 6, B / 2 + 12, TRAY - 4, B / 2 - RIM - 12, 7); c.fill();
+  c.restore();
+}
+const floorArt = sprite(W, H, c => {
+  paintFloor(c); c.save(); if (tall) c.transform(0, 1, 1, 0, 0, 0);
+  /* light on the raised rim, shade on the sunken floor */
+  for (const [x, w] of [[RIM, COLW * 6], [MID + BAR / 2, COLW * 6]]) { c.save(); c.beginPath(); c.rect(x, RIM, w, B - RIM * 2); c.clip(); c.shadowColor = '#000c'; c.shadowBlur = 22; c.shadowOffsetX = 5; c.shadowOffsetY = 8; c.strokeStyle = '#3a1808'; c.lineWidth = 8; c.strokeRect(x - 4, RIM - 4, w + 8, B - RIM * 2 + 8); c.restore(); c.strokeStyle = '#ffd59a70'; c.lineWidth = 1.5; c.strokeRect(x - 2, RIM - 2, w + 4, B - RIM * 2 + 4); }
+  c.fillStyle = '#d9a83c'; for (const y of [B * .2, B * .8]) { c.beginPath(); c.roundRect(MID - 9, y - 26, 18, 52, 4); c.fill(); c.fillStyle = '#6a4408'; for (const d of [-17, 0, 17]) { c.beginPath(); c.arc(MID, y + d, 2.6, 0, 7); c.fill(); } c.fillStyle = '#d9a83c'; }
+  c.restore();
+}, Math.min(3, crisp()));
+const chipArt = [0, 1].map(p => sprite(64, 64, c => {
+  const q = c.createRadialGradient(24, 20, 3, 32, 32, 30); for (const [k, col] of p ? [[0, '#8a6a70'], [.35, '#4a353a'], [1, '#1c1114']] : [[0, '#ffffff'], [.4, '#f7ecd2'], [1, '#c9ae7c']]) q.addColorStop(k, col); c.fillStyle = q; c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill();
+  c.strokeStyle = p ? '#0b0506' : '#8a6a38'; c.lineWidth = 1.6; c.stroke(); for (const [r, a] of [[22, .55], [13, .45]]) { c.strokeStyle = p ? `rgba(255,214,190,${a * .6})` : `rgba(120,80,30,${a})`; c.lineWidth = 2; c.beginPath(); c.arc(32, 32, r, 0, 7); c.stroke(); }
+  c.strokeStyle = p ? '#ffffff30' : '#ffffffc0'; c.lineWidth = 2.4; c.beginPath(); c.arc(32, 32, 27, 3.5, 5.2); c.stroke();
+}));
+const PIPS6 = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] };
+const dieArt = [0, 1, 2, 3, 4, 5, 6].map(n => sprite(56, 56, c => { const q = c.createLinearGradient(0, 0, 50, 56); q.addColorStop(0, '#fffdf5'); q.addColorStop(1, '#dccfae'); c.fillStyle = q; c.beginPath(); c.roundRect(3, 3, 50, 50, 11); c.fill(); c.strokeStyle = '#7a6a48'; c.lineWidth = 1.2; c.stroke(); for (const [x, y] of PIPS6[n] ?? []) { c.fillStyle = '#b3202c'; if (n !== 1) c.fillStyle = '#1d1a22'; c.beginPath(); c.arc(28 + x * 13.5, 28 + y * 13.5, n === 1 ? 7 : 5, 0, 7); c.fill(); c.fillStyle = '#fff5'; c.beginPath(); c.arc(28 + x * 13.5 - 1.5, 28 + y * 13.5 - 1.5, 1.5, 0, 7); c.fill(); } }));
+const shadowArt = sprite(70, 70, c => { const q = c.createRadialGradient(35, 35, 12, 35, 35, 35); q.addColorStop(0, '#000a'); q.addColorStop(.6, '#0007'); q.addColorStop(1, '#0000'); c.fillStyle = q; c.fillRect(0, 0, 70, 70); });
+/* where the chosen piece can go, as the seat it would take */
+const goals = () => aim.map(a => { const f = pileOf(S.turn, a.t), hit = S.s.v === 0 && a.t && S.s.n[1 - S.turn][across(0, a.t)] === 1; return { f, over: held?.over === a, at: seat(f, S.piles[f].length - (hit ? 1 : 0), S.turn) }; });
+const movable = c => run && S.phase === 'move' && human(S.turn) && !held && c.p === S.turn && open.some(m => pileOf(c.p, m.f) === c.f) && S.piles[c.f].at(-1) === c.id;
+function draw() {
+  const t = calm ? 0 : amb;
+  shaken(() => {
+    g.drawImage(floorArt, 0, 0, W, H);
+    if (held) for (const q of goals()) { if (q.f < 24) { const u = colU(colOf(q.f)), y = low(q.f) ? B - RIM : RIM, s = low(q.f) ? -1 : 1; g.globalAlpha = q.over ? .75 : .35 + Math.sin(t * 5) * .1; g.fillStyle = '#ffe27a'; g.beginPath(); g.moveTo(...xy(u - COLW * .46, y)); g.lineTo(...xy(u, y + s * LONG)); g.lineTo(...xy(u + COLW * .46, y)); g.fill(); g.globalAlpha = 1; } else glow(...q.at, 60, '#ffe27a', .8); }
+    /* the pieces, the lowest first */
+    for (const c of [...chips].sort((a, b) => (a.f ?? 0) >= 26 || (b.f ?? 0) >= 26 ? 0 : a.z - b.z || (a.k ?? 0) - (b.k ?? 0))) {
+      const k = 1 + c.z * .0035, out = c.f >= 26 && Math.abs(c.x - c.X) + Math.abs(c.y - c.Y) < 2;
+      if (out) { g.save(); g.translate(c.x, c.y); if (tall) g.rotate(Math.PI / 2); g.fillStyle = c.p ? '#2b1c20' : '#efdfba'; g.strokeStyle = c.p ? '#7a5c62' : '#8a6a38'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(-TRAY * .4, -6.4, TRAY * .8, 12.8, 5); g.fill(); g.stroke(); g.restore(); continue; }
+      const s = R * 2 * k; g.globalAlpha = .8; g.drawImage(shadowArt, c.x - s * .58 + 3 + c.z * .25, c.y - s * .58 + 5 + c.z * .35, s * 1.16, s * 1.16); g.globalAlpha = 1;
+      if (movable(c)) { g.strokeStyle = '#ffe27a'; g.globalAlpha = .6 + Math.sin(t * 4) * .3; g.lineWidth = 3.5; g.beginPath(); g.arc(c.x, c.y - c.z * .2, s / 2 + 1, 0, 7); g.stroke(); g.globalAlpha = 1; }
+      g.drawImage(chipArt[c.p], c.x - s / 2, c.y - c.z * .2 - s / 2, s, s);
+    }
+    if (held) for (const q of goals()) { const [x, y] = q.at; g.strokeStyle = '#fff2a0'; g.lineWidth = 3; g.globalAlpha = .9; g.beginPath(); g.arc(x, y, R * (.55 + Math.sin(t * 6) * .07), 0, 7); g.stroke(); g.globalAlpha = 1; }
+    for (const d of bones) if (d.seen) {
+      const k = Math.max(0, d.t), e = 1 - (1 - k) ** 3, x = d.from && k < 1 ? d.from[0] + (d.x - d.from[0]) * e : d.x, y = d.from && k < 1 ? d.from[1] + (d.y - d.from[1]) * e : d.y, up = Math.abs(Math.sin(k * 9.4)) * (1 - k) * 60, s = 54 * (1 + up * .006);
+      g.globalAlpha = .75; g.drawImage(shadowArt, x - s * .62 + 4 + up * .3, y - s * .62 + 6 + up * .5, s * 1.24, s * 1.24); g.globalAlpha = d.used ? .42 : 1; g.save(); g.translate(x, y - up * .5); g.rotate(d.a + (1 - e) * d.spin * 3); g.drawImage(dieArt[k < .82 ? 1 + (k * 23 + d.i * 3 | 0) % 6 : d.n], -s / 2, -s / 2, s, s); g.restore(); g.globalAlpha = 1;
+    }
+  });
+  hudCount(); drawFx(); numbers();
+}
+/* how many lie on a crowded point */
+function hudCount() { let any = false; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${R * .8}px system-ui,sans-serif`; S.piles.forEach((list, f) => { if (f > 23 || list.length < 6) return; const c = chips[list.at(-1)]; if (Math.abs(c.x - c.X) + Math.abs(c.y - c.Y) > 3) return; any = true; g.fillStyle = c.p ? '#ffe9c9' : '#4a2a10'; g.fillText(list.length, c.x, c.y - c.z * (globalThis.deepOn?.() ? .05 : .2) + 1); }); g.textBaseline = 'alphabetic'; return any; }
+function numbers() { setText('points', S.score.join(' – ')); }
+/* ---------- a game that was left goes on from there ---------- */
+function store() { if (S) save('tv-game', begun() || S.score[0] + S.score[1] && !S.match ? { ...S, past: [], mode, kind } : null); }
+function restore(o) {
+  if (o?.v !== 2 || !o.s || o.kind !== kind || o.match || !Array.isArray(o.piles) || o.piles.length !== 28 || o.piles.flat().length !== 30) return false;
+  for (const p of [0, 1]) if (o.s.n?.[p]?.reduce((a, b) => a + b, 0) !== 15) return false;
+  S = { ...o, past: [] }; settle(true); showPanel('Συνέχεια;', `${GAMES[S.s.v]} · Σκορ ${S.score.join(' – ')}`, '▶ Συνέχεια'); draw(); return true;
+}
+addEventListener('pagehide', store);
+mark(); if (!restore(load('tv-game', null))) reset(); buttons();
+</script>
+<script>
+/* ---------- three dimensions ----------
+   the same game, shown by the graphics card (3d.js). a computer and a fast phone get it by themselves: the real picture is timed first,
+   and when it is too slow, or becomes too slow later, the flat picture stays. the button 3D chooses by hand, for all the games at once.
+   hub-3d: auto, on or off. hub-3d-fit: what the last timing of each game said */
+const DEEP = { id: 'tavli', mode: 'frame', };
+let deep3 = null, deepNo = 0, veiled = false, deepBase = null, deepCap = 0, deepSum = 0, deepCount = 0, deepLast = 0, deepClock = 0, deepNext = 0, pointer = { x: 0, y: 0, el: null }, deepUsed = 0, deepLost = 0;
+const pausing = ms => new Promise(r => setTimeout(r, ms)), busyNow = () => DEEP.mode === 'frame' && !!globalThis.moving?.(), deepWish = () => load('hub-3d', null) ?? load('as-3d', 'auto');
+const deepNote = o => save('hub-3d-fit', { ...load('hub-3d-fit', {}), [DEEP.id]: o });
+const coverEl = () => DEEP.mode === 'window' ? null : DEEP.mode === 'frame' ? cv : $('cv');
+function deepView() { const v = DEEP.mode === 'frame' ? { time: calm ? 0 : amb, shake, run, box, gifts: globalThis.GIFTS3 } : { time: calm ? 0 : deepClock, px: pointer.x, py: pointer.y, hover: pointer.el }; DEEP.view?.(v); return v; }
+/* a first look at the device, before anything is loaded */
+function deepChance() {
+  const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'none';
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'weak';
+  return phone && (navigator.deviceMemory < 4 || navigator.deviceMemory && navigator.hardwareConcurrency < 6 || navigator.connection?.saveData) ? 'weak' : 'good';
+}
+function showDim(wait = false) { const b = $('dim'), t = deep3 ? 'Τρισδιάστατα: ανοιχτά' : 'Τρισδιάστατα: κλειστά'; b.setAttribute('aria-pressed', !!deep3); b.setAttribute('aria-label', t); b.title = t; b.classList.toggle('wait', wait); }
+function deepFree(o) { try { o.watch?.disconnect(); o.dispose(); if (!o.renderer.getContext().isContextLost()) o.renderer.forceContextLoss(); } catch {} }
+function closeDeep() {
+  deepNo++; const old = deep3; deep3 = null; veiled = false; showDim(); document.documentElement.classList.remove('deep'); globalThis.sceneOff = false;
+  if (old) { old.canvas.remove(); deepFree(old); DEEP.on?.(false); if (DEEP.mode === 'frame') fitCanvas(); }
+}
+async function openDeep(byHand) {
+  const no = ++deepNo, gone = () => no !== deepNo; showDim(true);
+  let made = null, lost = false; const canvas = document.createElement('canvas');
+  const drop = why => { canvas.remove(); if (made) deepFree(made); if (gone()) return; showDim(); if (why && byHand) showcase('Χωρίς 3D', why, 'draw'); };
+  /* the card can take its memory back at any time, mostly while the page is in the background. the flat picture goes on, and depth comes back by itself, twice at most */
+  canvas.addEventListener('webglcontextlost', e => {
+    lost = true; if (deep3 !== made || !made) return; e.preventDefault(); closeDeep(); if (deepLost++ > 1) return; const at = deepNo;
+    setTimeout(async () => { while (document.hidden || globalThis.asleep) await pausing(400); if (at === deepNo && !deep3 && deepWish() !== 'off') openDeep(deepWish() === 'on'); }, 1200);
+  });
+  try {
+    const need = file => new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL((location.protocol === 'about:' ? 'games/' : '') + file, document.baseURI); s.onload = ok; s.onerror = no; document.head.append(s); });
+    if (!globalThis.Deep) await need('3d.js'); if (!Deep.scenes[DEEP.id]) await need('3d-nea.js');
+    if (gone()) return drop();
+    canvas.id = 'deep'; canvas.setAttribute('aria-hidden', 'true'); canvas.style.opacity = 0;
+    /* where it lies: under the board of an action game, in place of one picture, or behind the whole page */
+    const seen = [innerWidth, innerHeight], el = coverEl(), r = el?.getBoundingClientRect(), box1 = DEEP.mode === 'window' ? [innerWidth, innerHeight] : [r.width, r.height], size = DEEP.mode === 'window' ? box1 : DEEP.mode === 'frame' ? [W, H] : DEEP.id === 'kremala' ? [300, 300 * r.height / r.width] : box1;
+    if (DEEP.mode === 'window') { canvas.style.cssText += `;position:fixed;left:0;top:0;width:${box1[0]}px;height:${box1[1]}px;z-index:-1;pointer-events:none`; $('bg').after(canvas); }
+    else if (DEEP.mode === 'frame') frame.insertBefore(canvas, cv); else { canvas.style.cssText += ';position:absolute;pointer-events:none;box-sizing:border-box;object-fit:cover'; el.parentElement.insertBefore(canvas, el); }
+    const seat = () => { if (DEEP.mode !== 'cover') return; const a = el.getBoundingClientRect(), b = (canvas.offsetParent ?? document.body).getBoundingClientRect(); canvas.style.left = a.left - b.left + 'px'; canvas.style.top = a.top - b.top + 'px'; canvas.style.width = a.width + 'px'; canvas.style.height = a.height + 'px'; }; seat();
+    const last = load('hub-3d-fit', {})[DEEP.id], known = last && Date.now() - last.at < 12096e5 ? last : null; await pausing(0);
+    made = await Deep.make(DEEP.id, { canvas, W: size[0], H: size[1], phone, calm, css: box1[0], tier: known?.tier ?? 0, ...DEEP.opts?.() });
+    if (gone()) return drop();
+    made.canvas = canvas; made.seat = seat; made.size = [...seen, ...box1]; /* as it was when the building began */ made.resize(box1[0], box1[1]);
+    /* one pixel of the picture on one pixel of the screen: a picture that is stretched, even by half a pixel, is blurred */
+    const fit = ([e]) => { const b = e.devicePixelContentBoxSize?.[0], c = e.contentRect; if (c.width < 1 || c.height < 1 || gone()) return; made.resize(c.width, c.height, b && Math.abs(b.inlineSize - c.width * devicePixelRatio) < 2 ? [b.inlineSize, b.blockSize] : null); if (deep3 === made) { if (DEEP.mode === 'frame') draw(); else made.render(deepView()); } };
+    made.watch = new ResizeObserver(fit); try { made.watch.observe(canvas, { box: 'device-pixel-content-box' }); } catch { made.watch.observe(canvas); }
+    await made.warm(DEEP.id === 'asteroeideis' ? S : deepView()); if (gone()) return drop();
+    /* the real picture against the clock. a pixel that is read back makes the card finish its work. during a game it is done a little at a time,
+       and a picture that is heavy for this card waits for the end of the game. a device that passed once is believed for two weeks; deepWatch still looks after it */
+    const gl = made.renderer.getContext(), px = new Uint8Array(4), show = () => DEEP.id === 'asteroeideis' ? made.render(S, box, deepView()) : made.render(deepView());
+    const turn = async () => { while (document.hidden || globalThis.asleep) await pausing(250); if (busyNow()) await pausing(90); await new Promise(requestAnimationFrame); };
+    const shot = () => { const t = performance.now(); deepClock += .016; show(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+    const trusted = known && known.tier !== undefined && (known.ok || byHand);
+    for (let i = 0; i < 2; i++) { await turn(); if (gone()) return drop(); shot(); }
+    while (!trusted) {
+      const took = [];
+      for (let i = 0; i < 12; i++) {
+        await turn(); if (gone()) return drop();
+        const ms = shot(); if (i > 2) took.push(ms);
+        if (i > 2 && ms > 30 && busyNow()) { $('dim').classList.add('later'); while (busyNow()) { await pausing(250); if (gone()) return drop(); } $('dim').classList.remove('later'); took.length = 0; i = 0; }
+      }
+      const ms = took.sort((a, b) => a - b)[took.length >> 1]; made.ms = ms; if (lost || made.broken) break;
+      if (ms > 13 && made.tier < made.last) { made.setTier(ms > 24 ? made.tier + 2 : made.tier + 1); continue; }
+      if (ms > 15 && !byHand) { deepNote({ ok: false, at: Date.now() }); return drop(); }
+      deepNote({ ok: ms <= 15, tier: made.tier, at: Date.now() }); break;
+    }
+    if (lost || made.broken || gl.isContextLost()) { if (made.broken) deepNote({ ok: false, at: Date.now() }); return drop('Η κάρτα γραφικών δεν τα κατάφερε'); }
+    deep3 = made; deepBase = null; deepCap = deepSum = deepCount = 0; showDim(); document.documentElement.classList.add('deep'); DEEP.on?.(true); if (busyNow()) canvas.style.transition = 'none'; canvas.style.opacity = 1;
+    if (DEEP.mode === 'frame') { fitCanvas(); g.clearRect(0, 0, W, H); draw(); }
+    else { globalThis.sceneOff = DEEP.mode === 'window'; deepUsed = performance.now(); requestAnimationFrame(deepLoop); globalThis.deepFit(); }
+  } catch (e) { console.warn(e); drop('Δεν άνοιξε. Δοκίμασε ξανά με ίντερνετ'); }
+}
+/* while playing: first a lighter picture (remembered for one day, then the best one is tried again), and only when that does not help the flat one */
+function deepWatch(ms) {
+  if (ms > 1000) return;
+  deepSum += Math.min(ms, 120); if (++deepCount < 50) return;
+  const mean = deepSum / deepCount, keep = () => deepNote({ ...load('hub-3d-fit', {})[DEEP.id], ok: true, tier: deep3.tier, at: Date.now() - 11232e5 }); deepSum = deepCount = 0;
+  if (mean < Math.max(21, deepCap)) { if (deepBase && deep3.tier !== deepBase.tier) keep(); deepBase = null; return; }
+  deepBase ||= { mean, tier: deep3.tier };
+  if (deep3.tier < deep3.last) { deep3.setTier(deep3.tier + 1); return; }
+  /* nothing helped: the screen itself is slow (30 Hz when saving power), so the best picture comes back */
+  if (mean > deepBase.mean * .88 && mean < 36) { deepCap = mean * 1.25; deep3.setTier(deepBase.tier); deepBase = null; return; }
+  if (mean < 27 || deepWish() === 'on') return;
+  deepNote({ ok: false, at: Date.now() }); closeDeep();
+}
+/* the board games have no clock of their own: full speed while something moves, slower when all is still */
+function deepLoop(now) {
+  if (!deep3) return; requestAnimationFrame(deepLoop); if (document.hidden || globalThis.asleep) { deepLast = 0; return; }
+  const busy = deep3.busy?.() || now - deepUsed < 500, gap = now - deepLast, calmGap = phone ? now - deepUsed > 8000 ? 70 : 31 : now - deepUsed > 20000 ? 31 : 15;
+  if (!busy && deepLast && gap < calmGap) return;
+  if (busy && deepLast && deep3.was) deepWatch(gap); if (!deep3) return; deep3.was = busy; deepLast = now; deepClock += Math.min(.05, gap / 1000);
+  try { deep3.seat(); deep3.render(deepView()); } catch (e) { console.warn(e); closeDeep(); }
+}
+/* the numbers above the board are the same in both pictures */
+function numbers3() { numbers(); }
+const flatDraw = draw, flatWatch = watchSpeed; if (typeof GIFTS !== 'undefined') globalThis.GIFTS3 = GIFTS;
+draw = () => {
+  if (!deep3) return flatDraw();
+  try { if (DEEP.id === 'asteroeideis') deep3.render(S, box, deepView()); else deep3.render(deepView()); } catch (e) { console.warn(e); closeDeep(); return; }
+  const words = labels.length || banner || flash, hud = DEEP.hud ?? deep3.hud;
+  if (words || veiled || hud) { g.clearRect(0, 0, W, H); const on = hud?.call(DEEP); if (words) drawFx(); veiled = !!(words || on); }
+  numbers3();
+};
+watchSpeed = ms => deep3 ? deepWatch(ms) : flatWatch(ms);
+globalThis.deepOn = () => !!deep3;
+$('dim').onclick = e => {
+  e.currentTarget.blur();
+  if (deep3 || $('dim').classList.contains('wait')) { save('hub-3d', 'off'); closeDeep(); return; }
+  const chance = deepChance(), last = load('hub-3d-fit', {})[DEEP.id];
+  if (chance === 'none') { showcase('Χωρίς 3D', 'Η συσκευή δεν το υποστηρίζει', 'draw'); return; }
+  /* insisting is only needed where the choice by itself said no. elsewhere it goes back to choosing by itself */
+  save('hub-3d', chance === 'weak' || last?.ok === false ? 'on' : 'auto'); openDeep(true);
+};
+showDim();
+{
+  const wish = deepWish(), last = load('hub-3d-fit', {})[DEEP.id];
+  /* a device that was too slow is asked again after two weeks */
+  if (wish !== 'off' && (wish === 'on' || !(last?.ok === false && Date.now() - last.at < 12096e5))) { const chance = deepChance(); if (chance === 'good' || chance === 'weak' && wish === 'on') setTimeout(() => openDeep(wish === 'on'), 250); }
+}
+</script>
+</body>
+</html>

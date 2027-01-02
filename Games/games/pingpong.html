@@ -168,10 +168,16 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 #dim{font-size:13px;font-weight:900;letter-spacing:.3px}
 #dim[aria-pressed=true]{color:#10131f;text-shadow:0 1px 0 #fff5;background:linear-gradient(#ffffff60,#fff0 55%),linear-gradient(135deg,var(--a),var(--b))}
 #dim.wait{animation:throb .5s infinite alternate}#dim.wait.later{animation:none}
+/* ---------- «?»: how the game is played ---------- */
+#how{position:relative;border-radius:50%;width:36px;height:36px;border:0;font-size:21px;font-weight:900;line-height:1;color:#10131f;text-shadow:0 1px 0 #fff8;background:linear-gradient(#ffffff80,#fff0 52%,#0000001f),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 3px 0 #0007,0 0 16px color-mix(in srgb,var(--a) 50%,transparent),inset 0 1.5px 0 #ffffffb0}
+#how.fresh::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--a);pointer-events:none;animation:how 1.9s ease-out infinite}
+@keyframes how{from{transform:scale(.9);opacity:.95}70%,to{transform:scale(1.75);opacity:0}}
+@media (max-width:600px){#how{width:33px;height:33px;font-size:19px}.tools{gap:5px;align-items:center}}
+@media (orientation:landscape) and (max-height:479px){#how,.tools .icon{width:31px;height:31px}#how{font-size:18px}.tools{gap:4px;align-items:center}header h1{font-size:14px;line-height:1.1}}
 </style>
 </head>
 <body>
-<header><h1>Πινγκ Πονγκ</h1><div class="tools"><button id="dim" class="icon" aria-pressed="false">3D</button><button id="pause" class="icon"></button><button id="snd" class="icon"></button></div></header>
+<header><h1>Πινγκ Πονγκ</h1><div class="tools"><button id="how" class="icon" aria-label="Πώς παίζεται" title="Πώς παίζεται">?</button><button id="dim" class="icon" aria-pressed="false">3D</button><button id="pause" class="icon"></button><button id="snd" class="icon"></button></div></header>
 <div class="row">
   <div class="seg" id="modes"><button data-m="0">Εύκολο</button><button data-m="1">Μέτριο</button><button data-m="2">Δύσκολο</button><button data-m="3">2 παίκτες</button></div>
   <div class="stats"><span class="stat">Νίκες <b id="wins">0</b></span><span class="stat">Μεγαλύτερη μπαλιά <b id="best">0</b></span></div>
@@ -180,6 +186,17 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
   <canvas id="cv" role="img" aria-label="Τραπέζι του πινγκ πονγκ"></canvas>
   <div id="panel" class="panel"><div class="panel-box"><strong id="ptitle"></strong><p id="msg" role="status"></p><button id="go" class="big"></button></div></div>
 </div></main>
+<script>
+/* «?» brings the card with the instructions (odigies.js) at the first touch. while the card is open no key reaches the game */
+{
+  const b = document.getElementById('how'); let file;
+  const fetch1 = () => file ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL((location.protocol === 'about:' ? 'games/' : '') + 'odigies.js', document.baseURI); s.onload = ok; s.onerror = () => { file = null; s.remove(); no(); }; document.head.append(s); });
+  let seen = true; try { seen = !!localStorage.getItem('hub-how'); } catch {} b.classList.toggle('fresh', !seen);
+  b.onpointerenter = b.onpointerdown = () => fetch1().catch(() => {});
+  b.onclick = () => { b.blur(); b.classList.remove('fresh'); try { localStorage.setItem('hub-how', '1'); } catch {} fetch1().then(() => showHow('pingpong'), () => { b.title = 'Χρειάζεται ίντερνετ την πρώτη φορά'; }); };
+  addEventListener('keydown', e => { if (document.querySelector('.how[open]')) e.stopImmediatePropagation(); }, true);
+}
+</script>
 <script>
 /* the board takes the shape of the screen: tall on a phone, wide on a computer. (runs before the canvas is set up) */
 {
@@ -954,7 +971,7 @@ const GIFTS = { big: '#8dff9a', fire: '#ff9a3c', twin: '#c79bff', tiny: '#ffd84a
 /* how far the computer sees, how fast it moves, how much it errs */
 const BRAIN = [{ see: .5, v: .6, err: 66 }, { see: .66, v: .78, err: 53 }, { see: .85, v: 1.02, err: 42 }];
 const ends = [A - EDGE, EDGE], half = p => S.pads[p].size / 2, versus = () => mode < 3;
-let mode = load('pp-mode', 1), wins = load('pp-wins', [0, 0, 0]);
+let mode = [0, 1, 2, 3].includes(load('pp-mode', 1)) ? load('pp-mode', 1) : 1, wins = load('pp-wins', [0, 0, 0]);
 
 function reset() {
   const pad = () => ({ b: B / 2, last: B / 2, v: 0, size: B * .215, big: 0, tiny: 0, fire: 0, swing: 0, want: null });

@@ -186,10 +186,16 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
 #dim[aria-pressed=true]{color:#10131f;text-shadow:0 1px 0 #fff5;background:linear-gradient(#ffffff60,#fff0 55%),linear-gradient(135deg,var(--a),var(--b))}
 #dim.wait{animation:throb .5s infinite alternate}#dim.wait.later{animation:none}
 .deep #scene{opacity:0}#deep{border-radius:18px;border:2px solid #ffe2b080;box-shadow:0 0 0 4px #1a1030a0,0 14px 40px #000a,0 0 50px #ff9a7c50}
+/* ---------- «?»: how the game is played ---------- */
+#how{position:relative;border-radius:50%;width:36px;height:36px;border:0;font-size:21px;font-weight:900;line-height:1;color:#10131f;text-shadow:0 1px 0 #fff8;background:linear-gradient(#ffffff80,#fff0 52%,#0000001f),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 3px 0 #0007,0 0 16px color-mix(in srgb,var(--a) 50%,transparent),inset 0 1.5px 0 #ffffffb0}
+#how.fresh::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--a);pointer-events:none;animation:how 1.9s ease-out infinite}
+@keyframes how{from{transform:scale(.9);opacity:.95}70%,to{transform:scale(1.75);opacity:0}}
+@media (max-width:600px){#how{width:33px;height:33px;font-size:19px}.tools{gap:5px;align-items:center}}
+@media (orientation:landscape) and (max-height:479px){#how,.tools .icon{width:31px;height:31px}#how{font-size:18px}.tools{gap:4px;align-items:center}header h1{font-size:14px;line-height:1.1}}
 </style>
 </head>
 <body>
-<header><h1>Κρεμάλα</h1><div class="tools"><button id="dim" class="icon" aria-pressed="false">3D</button><button id="snd" class="icon"></button></div></header>
+<header><h1>Κρεμάλα</h1><div class="tools"><button id="how" class="icon" aria-label="Πώς παίζεται" title="Πώς παίζεται">?</button><button id="dim" class="icon" aria-pressed="false">3D</button><button id="snd" class="icon"></button></div></header>
 <div class="row"><div class="seg" id="levels"><button data-v="0">Εύκολο</button><button data-v="1">Μέτριο</button><button data-v="2">Δύσκολο</button></div><div class="seg" id="cats"></div></div>
 <div class="stats"><span class="stat"><b id="lives" class="hearts" role="img"></b></span><span class="stat">Νίκες <b id="wins">0</b></span><span class="stat">Ήττες <b id="losses">0</b></span></div>
 <main id="game">
@@ -240,6 +246,17 @@ body>.beam{position:fixed;z-index:7;height:0;pointer-events:none;animation:none}
   <form class="row" id="own"><input id="custom" type="text" placeholder="Λέξη για τον φίλο σου" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" aria-label="Λέξη για τον φίλο σου"><button>Παίξε με αυτήν</button></form>
 </div>
 </main>
+<script>
+/* «?» brings the card with the instructions (odigies.js) at the first touch. while the card is open no key reaches the game */
+{
+  const b = document.getElementById('how'); let file;
+  const fetch1 = () => file ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL((location.protocol === 'about:' ? 'games/' : '') + 'odigies.js', document.baseURI); s.onload = ok; s.onerror = () => { file = null; s.remove(); no(); }; document.head.append(s); });
+  let seen = true; try { seen = !!localStorage.getItem('hub-how'); } catch {} b.classList.toggle('fresh', !seen);
+  b.onpointerenter = b.onpointerdown = () => fetch1().catch(() => {});
+  b.onclick = () => { b.blur(); b.classList.remove('fresh'); try { localStorage.setItem('hub-how', '1'); } catch {} fetch1().then(() => showHow('kremala'), () => { b.title = 'Χρειάζεται ίντερνετ την πρώτη φορά'; }); };
+  addEventListener('keydown', e => { if (document.querySelector('.how[open]')) e.stopImmediatePropagation(); }, true);
+}
+</script>
 <script>
 /* ---------- shared helpers ---------- */
 const $ = id => document.getElementById(id);
