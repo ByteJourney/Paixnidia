@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="common/kids.css">
+<style>
+body{transition:background .4s}#top{text-align:center;padding:12px 76px 4px;position:relative;z-index:5;flex:none}
+#top h1{font-size:clamp(34px,9.5vmin,72px);line-height:1;letter-spacing:-.01em;color:#fff;-webkit-text-stroke:.16em #2b2350;paint-order:stroke fill;filter:drop-shadow(0 6px 0 #2b235055)}
+#top h1 i{font-style:normal;display:inline-block}#sw{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:12px;z-index:6}
+#ages{display:flex;justify-content:center;gap:min(3.2vw,22px);padding:12px 10px 8px;z-index:5;flex:none}
+#ages button{display:flex;align-items:center;gap:8px;padding:7px 18px 7px 10px;border-radius:40px;background:linear-gradient(#fff,#eef0ff);box-shadow:0 6px 0 #a9afdd,0 12px 18px #2b235033;font-size:clamp(20px,5.4vmin,32px);transition:transform .15s;white-space:nowrap;opacity:.9}
+#ages img{width:clamp(34px,8.5vmin,58px);height:clamp(34px,8.5vmin,58px)}#ages button.now{background:linear-gradient(#ffe98c,#ffcb2e);box-shadow:0 6px 0 #cf9608,0 12px 18px #2b235033;transform:scale(1.08);opacity:1}
+#list{flex:1;min-height:0;display:grid;place-content:center;grid-template-columns:repeat(var(--c),var(--z));gap:var(--q);padding:6px 10px 22px}
+#list a{height:calc(var(--z)*var(--r));border-radius:calc(var(--z)*.17);text-decoration:none;color:#2b2350;display:flex;flex-direction:column;align-items:center;background:#fffdf6;box-shadow:0 8px 0 #0000002e,0 18px 24px #2b23503a;overflow:hidden;animation:pop .45s backwards cubic-bezier(.2,1.5,.5,1);transition:transform .15s;position:relative}
+#list a:active{transform:scale(.95)}#list a:focus-visible{outline:5px solid #ffcb2e}#list .p{flex:1;min-height:0;width:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff9,#fff0 65%),var(--a)}#list .p img{width:min(64%,calc(var(--z)*.6));height:auto;filter:drop-shadow(0 6px 5px #0003)}
+#list b{padding:calc(var(--z)*.045) 6px calc(var(--z)*.07);font-size:calc(var(--z)*.103);text-align:center;line-height:1.1}#list em{position:absolute;right:7px;top:7px;font-style:normal;font-size:15px;background:#fffdf6;border-radius:14px;padding:1px 9px 2px;color:#a26a00}
+@media (hover:hover){#list a:hover{transform:translateY(-6px) rotate(-1deg)}}
+@media (max-height:480px){#top{padding:4px 70px 0}#top h1{font-size:30px}#ages{padding:5px}#ages button{padding:3px 14px 3px 6px;font-size:18px}#ages img{width:32px;height:32px}#sw{top:6px;gap:8px}#list{padding:4px 10px 12px}}
+@media (max-width:480px){#top{padding:14px 70px 6px 16px;text-align:left}#sw{flex-direction:row;right:8px;top:12px;gap:8px}#top h1{font-size:min(38px,9.6vw);white-space:nowrap}#top{padding-right:120px}}
+@media (max-width:350px){#ages button{padding:5px 11px 5px 7px;gap:5px;font-size:18px}#ages img{width:30px;height:30px}#top{padding-right:104px}}
+</style>
+</head>
+<body>
+<script src="common/pics.js"></script>
+<script src="common/kids.js"></script>
+<script>const AGES = [['3-5', 'hatching-chick', 'meadow'], ['6-7', 'fox', 'beach'], ['8+', 'rocket', 'space']];
+const LIST = { '3-5': [['mpalonia', 'Μπαλόνια', 'balloon', '#8fd6ff'], ['zoa', 'Ποιος το λέει;', 'cow-face', '#b4e68a'], ['sximata', 'Σχήματα', 'puzzle-piece', '#ffd08a'], ['zografiki', 'Ζωγραφική', 'artist-palette', '#e3b8ff']], '6-7': [['zevgaria', 'Ζευγάρια', 'panda', '#8fe0d6'], ['grammata', 'Φτιάξε τη Λέξη', 'pencil', '#ffc2d4'], ['treno', 'Το Τρενάκι', 'locomotive', '#a9dcff'], ['xorodia', 'Η Χορωδία', 'owl', '#b9b2ff']], '8+': [['rompot', 'Το Ρομπότ', 'robot', '#9cc7ff'], ['solines', 'Σωλήνες', 'sunflower', '#c9ea8f'], ['parking', 'Ξεπάρκαρε!', 'automobile', '#c3cbdc'], ['magazaki', 'Το Μαγαζάκι', 'convenience-store', '#ffc69a']] };
+let age = K.store.get('age', '3-5'); if (!LIST[age]) age = '3-5';
+const top1 = K.el('header', '', document.body); top1.id = 'top'; K.el('h1', '', top1, [...'Game Kids'].map((c, i) => c === ' ' ? ' ' : `<i style="color:${K.COL[i % 6]};transform:rotate(${i % 2 ? 4 : -4}deg) translateY(${i % 2 ? 3 : -2}px)">${c}</i>`).join('')).setAttribute('aria-label', 'Game Kids'); const sw = K.el('div', '', top1); sw.id = 'sw'; K.switches(sw);
+const ag = K.el('nav', '', document.body); ag.id = 'ages'; const box = K.el('main', '', document.body); box.id = 'list';
+for (const [a, p] of AGES) { const b = K.btn('', ag, '', 'Ηλικία ' + a, () => { age = a; K.store.set('age', a); K.sfx.good(); show(); }); K.pic(p, '', b); K.el('span', '', b, a.replace('-', '–')); b.a = a; }
+function size() { const W = box.clientWidth - 20, H = box.clientHeight - 30; let b = [0]; for (const c of [1, 2, 4]) for (const r of [1.14, .92, .78]) { const g = .09, z = Math.min(W / (c + g * (c - 1)), H / ((4 / c) * r + g * (4 / c - 1)), 290), s = z * z * r; if (s > b[0]) b = [s, c, z, r]; } const [, c, z, r] = b; box.style.cssText = `--c:${c};--z:${z}px;--r:${r};--q:${z * .09}px`; }
+function show() { const s = document.querySelector('.scene'); if (s) s.remove(); K.scene(AGES.find(x => x[0] === age)[2]); for (const b of ag.children) b.classList.toggle('now', b.a === age); box.innerHTML = ''; LIST[age].forEach(([id, t, p, c], i) => { const a = K.el('a', '', box); a.href = `games/${id}.html`; a.style.setProperty('--a', c); a.style.animationDelay = i * .07 + 's'; K.pic(p, '', K.el('div', 'p', a)); K.el('b', '', a, t); const n = Object.values(K.store.get('won.' + id, {})).reduce((x, y) => x + y, 0); if (n) K.el('em', '', a, '★ ' + n); }); size(); }
+show(); new ResizeObserver(size).observe(box); addEventListener('pageshow', e => { if (e.persisted) show(); });
+</script>
+</body>
+</html>

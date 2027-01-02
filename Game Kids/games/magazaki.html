@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Το Μαγαζάκι – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#s{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr) auto;gap:1.6cqh;padding:0 2.5cqw 2cqh;justify-items:center}
+#shop{width:min(100%,760px);position:relative;display:flex;justify-content:center;align-items:flex-end;gap:4cqw;padding:min(13cqw,62px) 12px 10px;border-radius:0 0 22px 22px;background:linear-gradient(#fff4da,#ffe3b3);box-shadow:0 7px 0 #c98d55}
+#shop::before{content:'';position:absolute;left:-1.5%;right:-1.5%;top:0;height:min(11cqw,50px);background:repeating-linear-gradient(90deg,#ff5d6c 0 40px,#fff 40px 80px);border-radius:14px 14px 0 0;-webkit-mask:radial-gradient(circle at 20px calc(100% - 20px),#000 20px,#0000 20.5px) 0 0/40px 100%,linear-gradient(#000 0 0) 0 0/100% calc(100% - 20px) no-repeat;mask:radial-gradient(circle at 20px calc(100% - 20px),#000 20px,#0000 20.5px) 0 0/40px 100%,linear-gradient(#000 0 0) 0 0/100% calc(100% - 20px) no-repeat;filter:drop-shadow(0 3px 0 #0002)}
+#shop .who{width:min(33cqw,24cqh,190px);height:min(33cqw,24cqh,190px)}#it{position:relative;display:grid;place-items:center}#it img{width:min(34cqw,24cqh,190px);height:min(34cqw,24cqh,190px);animation:pop .5s}
+#pr{position:absolute;right:-24%;top:-4%;background:#ffe14a;border-radius:14px;padding:3px 13px 6px;font-size:min(6.5cqw,5.4cqh,34px);box-shadow:0 5px 0 #d7a800;transform:rotate(7deg);white-space:nowrap}
+#shop.g{gap:2.5cqw;padding-right:9cqw}#shop.g .who,#shop.g #it img{width:min(24cqw,22cqh,170px);height:min(24cqw,22cqh,170px)}#pay{font-size:min(4.2cqw,3.4cqh,22px);text-align:center;line-height:1.25;align-self:center}#pay b{font-size:1.35em;color:#1d8a3c;white-space:nowrap}
+#tray{width:min(100%,760px);border-radius:24px;background:linear-gradient(#8fd6a5,#67bd83);box-shadow:inset 0 5px 0 #0002,inset 0 0 0 5px #fff5;display:flex;flex-wrap:wrap;gap:6px;align-content:center;justify-content:center;padding:34px 86px 8px 10px;position:relative}
+#sum{position:absolute;left:14px;top:6px;font-size:19px;color:#14532b}#ok{position:absolute;right:10px;top:50%;margin-top:-34px;width:68px;min-width:0;height:68px;padding:0}#ok svg{width:42px}
+#purse{width:min(100%,760px);display:flex;flex-wrap:wrap;justify-content:center;gap:min(2.2cqw,13px);padding:10px;border-radius:24px;background:linear-gradient(#a5683c,#80492a);box-shadow:inset 0 4px 0 #fff3,0 6px 0 #5b3018}
+.co{position:relative;border-radius:50%;width:var(--d);height:var(--d);flex:none}.co svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 2px #0005);pointer-events:none}.co.n{width:calc(var(--d)*1.72);border-radius:12px}.co:active{transform:translateY(3px)}
+#tray .co{--d:min(13cqw,9cqh,62px);animation:pop .25s}#purse .co{--d:min(16.5cqw,11cqh,88px)}
+@container (min-aspect-ratio:3/2) and (max-height:420px){#s{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);padding-bottom:3cqh}#shop,#shop.g{gap:2cqw;padding:52px 16px 8px 8px}#shop.g .who{width:22cqh;height:22cqh}#shop.g #it img{width:28cqh;height:28cqh}#purse{grid-column:1/3;--x:1;padding:6px}#purse .co{--d:19cqh}#tray .co{--d:15cqh}#shop .who{width:24cqh;height:24cqh}#it img{width:32cqh;height:32cqh}#pr{font-size:22px}#pay{font-size:15px}}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const ITEMS = ['red-apple', 'banana', 'pizza', 'ice-cream', 'cookie', 'watermelon', 'strawberry', 'bread', 'doughnut', 'cupcake', 'kite', 'teddy-bear', 'soccer-ball', 'blue-book', 'backpack', 'yo-yo', 'balloon', 'lollipop', 'carrot', 'cheese-wedge'], WHO = ['fox', 'bear', 'rabbit-face', 'cat-face', 'panda', 'koala', 'dog-face', 'lion', 'hamster', 'monkey-face'];
+/* money in cents. give: the customer hands over this much and the child gives the change */
+const LV = [{ c: [100, 200], lo: 2, hi: 6, u: 100 }, { c: [100, 200, 500], lo: 4, hi: 12, u: 100 }, { c: [50, 100, 200], lo: 3, hi: 11, u: 50 }, { c: [10, 20, 50, 100], lo: 3, hi: 19, u: 10 }, { c: [10, 20, 50, 100, 200], lo: 12, hi: 48, u: 10 }, { c: [100, 200, 500], lo: 2, hi: 9, u: 100, give: 1000 }, { c: [50, 100, 200], lo: 3, hi: 9, u: 50, give: 500 }, { c: [10, 20, 50, 100, 200], lo: 11, hi: 46, u: 10, give: 500 }, { c: [10, 20, 50, 100, 200, 500], lo: 25, hi: 94, u: 10, give: 1000 }, { c: [5, 10, 20, 50, 100, 200, 500], lo: 50, hi: 370, u: 5, give: 2000 }];
+const eur = c => c < 100 ? c + ' λεπτά' : (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : c / 100) + ' €';
+let L, n = 0, miss = 0, goal = 0, tray = [], lock = true, left = [], run = 0; const asks = () => L && L.give ? 'Δώσε τα σωστά ρέστα!' : 'Δώσε ακριβώς όσο κοστίζει!';
+const stage = K.game({ id: 'magazaki', title: 'Το Μαγαζάκι', hero: 'convenience-store', scene: 'market', levels: 10, ask: () => K.say(asks()), play: l => { L = LV[l - 1]; n = miss = 0; left = K.shuffle(ITEMS); next(); K.say(asks()); } });
+const s = K.el('div', '', stage); s.id = 's'; const shop = K.el('div', '', s); shop.id = 'shop'; const tr = K.el('div', '', s); tr.id = 'tray'; const pu = K.el('div', '', s); pu.id = 'purse';
+/* toy money: the real sizes and colours in spirit, own simple drawing */
+function coin(v, parent, fn) { const note = v >= 500, small = v < 100, col = { 5: ['#e39a66', '#b56a3a'], 10: ['#ffd968', '#c99417'], 20: ['#ffd968', '#c99417'], 50: ['#ffd968', '#c99417'], 100: ['#ffe08a', '#c99417'], 200: ['#eef1f7', '#8d97aa'] }[v] || ['#a9d8b6', '#3c8d58'];
+  const b = K.btn('co' + (note ? ' n' : ''), parent, note ? `<svg viewBox="0 0 172 100"><rect x="2" y="6" width="168" height="88" rx="10" fill="#a9d8b6"/><rect x="9" y="13" width="154" height="74" rx="6" fill="none" stroke="#fff" stroke-width="3"/><circle cx="130" cy="50" r="23" fill="#fff" opacity=".5"/><path d="M118 62V46h24v16M114 46l16-11 16 11z" fill="none" stroke="#3c8d58" stroke-width="4"/><text x="58" y="66" font-size="48" text-anchor="middle" fill="#1f6b3c">${v / 100}€</text></svg>` : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${small ? 42 : 47}" fill="${col[1]}"/><circle cx="50" cy="48" r="${small ? 41 : 46}" fill="${col[0]}"/>${v >= 100 ? `<circle cx="50" cy="48" r="32" fill="${v === 100 ? '#eef1f7' : '#ffe08a'}" stroke="${v === 100 ? '#8d97aa' : '#c99417'}" stroke-width="2"/>` : `<circle cx="50" cy="48" r="35" fill="none" stroke="${col[1]}" stroke-width="2" stroke-dasharray="3 4"/>`}<path d="M22 30q12-18 32-18" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".75"/><text x="50" y="${small ? 56 : 63}" font-size="${small ? 34 : 42}" text-anchor="middle" fill="#4a3208">${small ? v : v / 100 + '€'}</text>${small ? '<text x="50" y="74" font-size="15" text-anchor="middle" fill="#4a3208">λεπτά</text>' : ''}</svg>`, eur(v), fn); b.firstChild.style.fontFamily = 'KidsRound,sans-serif'; return b; }
+function draw() { tr.innerHTML = ''; const sum = tray.reduce((a, b) => a + b, 0); K.el('div', '', tr, 'Έδωσες: ' + (sum ? eur(sum) : '0 €')).id = 'sum'; tray.forEach((v, i) => coin(v, tr, () => { if (lock) return; tray.splice(i, 1); K.sfx.slide(); draw(); })); const ok = K.btn('big', tr, '<svg viewBox="0 0 24 24"><path d="M5 12.500l5 5L19.500 7" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'Έτοιμο', check); ok.id = 'ok'; }
+function next() {
+  const me = ++run, price = (L.lo + K.rnd(L.hi - L.lo + 1)) * L.u; goal = L.give ? L.give - price : price; tray = []; lock = false; shop.innerHTML = ''; shop.className = L.give ? 'g' : ''; K.pic(K.pick(WHO), 'who', shop); if (L.give) K.el('div', '', shop, `Πληρώνει<br>με <b>${eur(L.give)}</b><br>Πόσα ρέστα;`).id = 'pay'; const it = K.el('div', '', shop); it.id = 'it'; K.pic(left.pop(), '', it); K.el('div', '', it, eur(price)).id = 'pr';
+  pu.innerHTML = ''; for (const v of L.c) coin(v, pu, () => { if (lock) return; if (tray.length >= 14) { K.sfx.no(); K.shake(tr); return; } tray.push(v); K.sfx.coin(); draw(); }); draw();
+}
+async function check() {
+  if (lock) return; const sum = tray.reduce((a, b) => a + b, 0), me = run; if (!sum) { K.sfx.no(); K.shake(pu); return; } if (sum !== goal) { miss++; K.sfx.no(); K.shake(tr); K.say(sum < goal ? 'Θέλει κι άλλα.' : 'Είναι πάρα πολλά.'); return; }
+  lock = true; K.sfx.good(); K.sfx.coin(); K.burstAt(tr, ['#ffe14a', '#fff', '#3fc35f'], 24); K.jump(shop.querySelector('.who')); await K.cheer(); await K.wait(300); if (me !== run) return; if (++n < 5) next(); else K.win(miss < 2 ? 3 : miss < 5 ? 2 : 1);
+}
+</script>
+<script src="../voice/magazaki.js" defer></script>
+</body>
+</html>

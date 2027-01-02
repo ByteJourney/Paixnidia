@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ξεπάρκαρε! – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#lot{position:absolute;background:#59627a;border-radius:20px;box-shadow:0 0 0 9px #c6ccd8,0 0 0 13px #98a1b3,0 20px 30px #2b235055;touch-action:none}
+#lot .g{position:absolute;inset:0;background:linear-gradient(#ffffff26 2px,#0000 2px) 0 -1px/100% calc(100%/6),linear-gradient(90deg,#ffffff26 2px,#0000 2px) -1px 0/calc(100%/6) 100%;border-radius:20px}
+#exit{position:absolute;left:100%;top:33.33%;width:calc(var(--z)*.52);height:16.67%;background:#59627a;display:grid;place-items:center;border-radius:0 12px 12px 0}#exit svg{width:80%;animation:ex 1s infinite alternate ease-in-out}@keyframes ex{to{transform:translateX(18%)}}
+.v{position:absolute;left:0;top:0;cursor:grab;touch-action:none;will-change:transform;filter:drop-shadow(0 5px 3px #0005)}.v svg{width:100%;height:100%;pointer-events:none;display:block}.v.go{transition:transform .18s}.v.out{transition:transform .9s cubic-bezier(.5,0,.9,.7)}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>/* column, row, length, upright(1) – the first one is the red car. The number is the least moves that solve it */
+const LV = [[2, "0220 3121 4020"], [3, "0220 4320 4020 4121"], [4, "0220 2420 4420 5031"], [5, "0220 5031 2320 2121 4320"], [6, "2220 2420 0120 4020 3021 0331 1530 4331 4121"], [7, "0220 4020 4221 1530 4120 5231 3121 4520 2221"], [8, "1220 4131 2520 0421 3121 1421 4520 4020 0221"], [9, "0220 4121 3430 3030 0331 3131 0120 3520 4320"], [10, "0220 1520 3221 2121 4320 2321 0020 2030 3420 5021 3520"], [11, "2220 1420 3530 1520 3430 5131 4020 3021 1120 4121 3320"], [12, "0220 3421 4520 5121 1120 1331 1030 0021 4031 5321 3320"], [13, "1220 3430 0330 1021 5131 3131 0421 4131 2421"], [14, "0220 0321 2131 4421 3221 2420 3120 1321 4320 2020"], [16, "0220 2430 0331 3031 5231 2221 4031 0030 5021"], [18, "0220 0130 0020 1420 5031 1520 3120 0320 4421 2221 0421"]];
+const COLS = ['#3b8bf5', '#3fc35f', '#ffc61f', '#a65cf0', '#ff9130', '#1fc4c0', '#f06bb0', '#7c8bd9', '#8fce3c', '#c98a4b', '#5fb7ff', '#d9a0ff'];
+let V = [], z = 60, moves = 0, best = 1, lock = true, run = 0; const stage = K.game({ id: 'parking', title: 'Ξεπάρκαρε!', hero: 'automobile', scene: 'city', levels: LV.length, ask: () => K.say('Κάνε χώρο, για να βγει το κόκκινο αυτοκίνητο!'), play });
+const tip = K.el('div', 'tip', stage); tip.style.top = '2px'; const lot = K.el('div', '', stage); lot.id = 'lot';
+function lay() { const W = stage.clientWidth, H = stage.clientHeight; z = Math.min((W - 30) / 6.62, (H - 88) / 6, 110); stage.style.setProperty('--z', z + 'px'); const s = z * 6; lot.style.cssText = `width:${s}px;height:${s}px;left:${(W - s - z * .5) / 2}px;top:${60 + (H - 72 - s) / 2}px`; V.forEach(v => { v.e.style.width = (v.v ? 1 : v.l) * z + 'px'; v.e.style.height = (v.v ? v.l : 1) * z + 'px'; put(v); }); }
+K.resize(lay); const put = (v, d = 0) => { v.e.style.transform = `translate3d(${v.x * z + (v.v ? 0 : d)}px,${v.y * z + (v.v ? d : 0)}px,0)`; };
+/* a toy car seen from above, looking right */
+function art(l, c, red) { const L = l * 100, a = 9, w = L - 18, big = l === 3; return `<g><rect x="${a + 16}" y="6" width="26" height="88" rx="8" fill="#22263a"/><rect x="${L - 54}" y="6" width="26" height="88" rx="8" fill="#22263a"/><rect x="${a}" y="12" width="${w}" height="76" rx="${big ? 15 : 26}" fill="${c}"/><rect x="${a}" y="12" width="${w}" height="76" rx="${big ? 15 : 26}" fill="url(#sh)"/>${big ? `<rect x="${a + 6}" y="18" width="${w - 82}" height="64" rx="9" fill="#fff" opacity=".88"/><path d="${[0, 1, 2, 3].map(i => `M${a + 30 + i * 42} 24v52`).join('')}" stroke="${c}" stroke-width="5" opacity=".55"/><path d="M${L - 62} 22h15q10 28 0 56h-15z" fill="#bfeaff"/>` : `<rect x="${a + 40}" y="22" width="${w - 88}" height="56" rx="15" fill="#fff" opacity=".28"/><path d="M${L - 76} 23h18q13 27 0 54h-18q9-27 0-54z" fill="#bfeaff"/><path d="M${a + 41} 25h-14q-9 25 0 50h14q-7-25 0-50z" fill="#bfeaff"/>`}<rect x="${L - 20}" y="21" width="9" height="15" rx="4" fill="#fff3a6"/><rect x="${L - 20}" y="64" width="9" height="15" rx="4" fill="#fff3a6"/><rect x="10" y="22" width="6" height="13" rx="3" fill="#ff3b3b"/><rect x="10" y="65" width="6" height="13" rx="3" fill="#ff3b3b"/>${red ? `<path transform="translate(${L / 2 - 8} 50) scale(.9)" d="M0-16l5 10 11 1.500-8 8 2 11L0 9l-10 5.500 2-11-8-8L-5-6z" fill="#ffe14a"/>` : ''}</g>`; }
+const svg = (v, c, red) => `<svg viewBox="0 0 ${v.v ? 100 : v.l * 100} ${v.v ? v.l * 100 : 100}"><defs><linearGradient id="sh" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".4"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".22"/></linearGradient></defs>${v.v ? `<g transform="translate(0 ${v.l * 100}) rotate(-90)">${art(v.l, c)}</g>` : art(v.l, c, red)}</svg>`;
+function room(v) { const busy = (a) => V.some(w => w !== v && (w.v ? w.x === a[0] && a[1] >= w.y && a[1] < w.y + w.l : w.y === a[1] && a[0] >= w.x && a[0] < w.x + w.l)); let lo = 0, hi = 0; const at = k => v.v ? [v.x, v.y + k] : [v.x + k, v.y], p = v.v ? v.y : v.x; while (p + lo > 0 && !busy(at(lo - 1))) lo--; while (p + v.l + hi < 6 && !busy(at(v.l + hi))) hi++; return [lo, hi]; }
+function show() { tip.textContent = `Κινήσεις: ${moves}  ·  Γίνεται με ${best}`; }
+function play(n) {
+  const me = ++run, [b, s] = LV[n - 1]; best = b; moves = 0; lock = false; lot.innerHTML = '<div class="g"></div><div id="exit"><svg viewBox="0 0 40 30"><path d="M4 15h28M22 5l11 10-11 10" fill="none" stroke="#ffe14a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+  V = s.split(' ').map((t, i) => { const [x, y, l, up] = [...t].map(Number), v = { x, y, l, v: up }; v.e = K.el('div', 'v', lot, svg(v, i ? COLS[(i - 1 + n) % COLS.length] : '#f2314b', !i)); let r, d = 0;
+    K.drag(v.e, { start() { if (lock) return false; r = room(v); d = 0; v.e.classList.remove('go'); K.sfx.tap(); }, move(dx, dy) { const exit = !i && r[1] + v.x + 2 === 6 ? .6 : 0; d = Math.max(r[0] * z, Math.min((r[1] + exit) * z, v.v ? dy : dx)); put(v, d); }, end() { const k = Math.max(r[0], Math.min(r[1], Math.round(d / z))); v.e.classList.add('go'); if (k) { v.v ? v.y += k : v.x += k; moves++; K.sfx.slide(); show(); } put(v); if (!i && v.x === 4) { lock = true; K.sfx.motor(); setTimeout(() => { if (me !== run) return; v.e.classList.remove('go'); v.e.classList.add('out'); v.x = 4 + stage.clientWidth / z; put(v); }, 200); setTimeout(() => me === run && K.win(moves <= best + 1 ? 3 : moves <= best * 1.7 + 2 ? 2 : 1), 1000); } } }); return v; });
+  lay(); show(); K.say('Κάνε χώρο, για να βγει το κόκκινο αυτοκίνητο!');
+}
+</script>
+<script src="../voice/parking.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Φτιάξε τη Λέξη – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#w{position:absolute;inset:0;display:grid;grid-template-rows:1fr auto auto;justify-items:center;gap:3cqh;padding:0 2cqw 3cqh}
+#pic{align-self:center;width:min(44cqh,62cqw,300px);height:min(44cqh,62cqw,300px);border-radius:50%;background:radial-gradient(circle,#fff 30%,#fff7 70%,#fff0 72%);display:grid;place-items:center}#pic img{width:72%;height:72%;animation:pop .5s}
+.ls{display:flex;justify-content:center;gap:calc(var(--z)*.12);flex-wrap:wrap}.ls>*{width:var(--z);height:calc(var(--z)*1.12);border-radius:24%;font-size:calc(var(--z)*.66);line-height:1;display:grid;place-items:center;padding-bottom:.06em}
+.s{background:#ffffff70;box-shadow:inset 0 5px 0 #2b235022;color:#2b235000}.s.on{color:#fff;box-shadow:inset 0 4px 0 #fff6,0 6px 0 #0003;animation:pop .3s}.s.hint{color:#2b235055}
+.l{color:#fff;text-shadow:0 3px 0 #0002;box-shadow:inset 0 4px 0 #fff6,0 7px 0 #0003,0 12px 14px #2b235033;transition:transform .1s,opacity .2s}.l:active{transform:translateY(5px)}.l.gone{opacity:0;pointer-events:none}
+@container (min-aspect-ratio:3/2) and (max-height:420px){#w{grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;padding:0 3cqw 4cqh}#pic{grid-row:1/3;width:min(80cqh,34cqw);height:min(80cqh,34cqw)}.ls{align-self:center}}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const W = [['cat-face', 'γάτα'], ['red-apple', 'μήλο'], ['fish', 'ψάρι'], ['cheese-wedge', 'τυρί'], ['egg', 'αυγό'], ['duck', 'πάπια'], ['sun', 'ήλιος'], ['house', 'σπίτι'], ['soccer-ball', 'μπάλα'], ['wolf', 'λύκος'], ['horse-face', 'άλογο'], ['pizza', 'πίτσα'], ['locomotive', 'τρένο'], ['rabbit-face', 'λαγός'], ['blue-book', 'βιβλίο'], ['deciduous-tree', 'δέντρο'], ['dog-face', 'σκύλος'], ['sailboat', 'καράβι'], ['star', 'αστέρι'], ['lemon', 'λεμόνι'], ['carrot', 'καρότο'], ['key', 'κλειδί'], ['turtle', 'χελώνα'], ['honeybee', 'μέλισσα'], ['banana', 'μπανάνα'], ['strawberry', 'φράουλα'], ['umbrella', 'ομπρέλα'], ['bear', 'αρκούδα'], ['crescent-moon', 'φεγγάρι'], ['mushroom', 'μανιτάρι'], ['watermelon', 'καρπούζι'], ['frog', 'βάτραχος'], ['bicycle', 'ποδήλατο'], ['butterfly', 'πεταλούδα'], ['elephant', 'ελέφαντας'], ['dolphin', 'δελφίνι']];
+const up = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), COLS = ['#ff5d7a', '#ff9130', '#f2b705', '#3fc35f', '#24b8c9', '#3b8bf5', '#a65cf0'], PER = 4, AB = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ';
+let w, at, q = 0, miss = 0, word = '', lock = true, big = 8, bad = 0;
+const stage = K.game({ id: 'grammata', title: 'Φτιάξε τη Λέξη', hero: 'pencil', scene: 'school', levels: 9, ask: () => w && K.say('Φτιάξε τη λέξη.', w[1]), play: () => { q = 0; miss = 0; next(); } });
+const box = K.el('div', '', stage); box.id = 'w'; const pic = K.btn('', box, '', 'Άκου τη λέξη', () => w && K.say(w[1])); pic.id = 'pic'; const S = K.el('div', 'ls', box), L = K.el('div', 'ls', box);
+function lay() { const side = stage.clientWidth > stage.clientHeight * 1.5 && stage.clientHeight <= 420, Wd = stage.clientWidth * (side ? .58 : .95), n = word.length || 5; box.style.setProperty('--z', Math.min(Wd / (n * 1.14), stage.clientHeight * (side ? .19 : .135), 112) + 'px'); const k = big > 6 ? Math.ceil(big / 2) : big, lz = Math.min(Wd / (k * 1.14), stage.clientHeight * (side ? .19 : big > 6 ? .105 : .135), 104); L.style.setProperty('--z', lz + 'px'); L.style.maxWidth = lz * k * 1.14 + 'px'; }
+K.resize(lay);
+function next() {
+  const lv = +K.store.get('at.grammata', 1); w = W[(lv - 1) * PER + q]; word = up(w[1]); at = 0; bad = 0; lock = false; pic.innerHTML = ''; K.pic(w[0], '', pic); S.innerHTML = L.innerHTML = '';
+  /* two letters that do not belong join in from the sixth level on */
+  const extra = lv > 5 ? K.shuffle([...AB].filter(c => !word.includes(c))).slice(0, 2) : []; big = word.length + extra.length; lay();
+  [...word].forEach((c, i) => { K.el('div', 's' + (lv < 3 ? ' hint' : ''), S, c); }); let m = K.shuffle([...word, ...extra]); if (m.join('') === word) m.reverse();
+  m.forEach((c, i) => { const b = K.btn('l', L, c, c, () => tap(b, c)); b.style.background = COLS[AB.indexOf(c) % 7]; }); K.say('Φτιάξε τη λέξη.', w[1]);
+}
+async function tap(b, c) {
+  if (lock) return; if (c !== word[at]) { miss++; K.sfx.no(); K.shake(b); if (++bad > 1) S.children[at].classList.add('hint'); return; }
+  bad = 0; const s = S.children[at]; s.className = 's on'; s.style.background = COLS[AB.indexOf(c) % 7]; b.classList.add('gone'); b.disabled = true; K.note([262, 294, 330, 349, 392, 440, 494, 523, 587][at], { d: .5, v: .45, h: [[1, 1], [2, .3], [3, .15]] }); K.burstAt(s, s.style.background, 8);
+  if (++at < word.length) return; lock = true; await K.wait(350); K.sfx.good(); K.jump(pic.firstChild); await K.say(w[1]); await K.wait(500); if (++q < PER) next(); else K.win(miss < 3 ? 3 : miss < 8 ? 2 : 1);
+}
+</script>
+<script src="../voice/grammata.js" defer></script>
+</body>
+</html>

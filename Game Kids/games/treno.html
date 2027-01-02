@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Το Τρενάκι – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#t{position:absolute;inset:0;overflow:hidden}
+#tr{position:absolute;left:0;bottom:46cqh;display:flex;align-items:flex-end;gap:1.2cqw;will-change:transform}
+#rails{position:absolute;left:-5%;right:-5%;bottom:calc(46cqh - 15px);height:16px;background:repeating-linear-gradient(90deg,#8a5a34 0 16px,#0000 16px 38px);border-top:6px solid #8893a5}
+.car{position:relative;width:var(--w);height:calc(var(--w)*.82)}.car svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.in{position:absolute;left:7%;right:7%;top:-10%;height:68%;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;gap:1%}
+.in img{width:var(--a);height:var(--a);transition:transform .5s,opacity .5s}.in img.off{transform:translateY(-120%) scale(.5);opacity:0}
+.q{position:absolute;inset:-4% 12% 38%;display:grid;place-items:center;font-size:calc(var(--w)*.5);color:#fff;background:#a65cf0;border-radius:22%;box-shadow:inset 0 4px 0 #fff5}
+#b{position:absolute;left:0;right:0;bottom:0;height:42cqh;display:grid;align-content:space-evenly;justify-items:center;padding:2px 8px 2cqh}
+#eq{white-space:nowrap;font-size:min(11cqh,10.5cqw,64px);line-height:1.1;padding:.1em .6em .16em;border-radius:.5em;background:#fffdf6;box-shadow:0 6px 0 #d9cfae}#eq b{display:inline-block;min-width:1em;text-align:center;color:#a65cf0}
+#a{display:flex;gap:min(3.4cqw,20px)}#a button{width:min(20cqw,17cqh,104px);height:min(20cqw,17cqh,104px);border-radius:26%;padding:0;font-size:min(10cqw,9cqh,50px)}
+#pr{display:flex;gap:6px}#pr img{width:min(7cqw,4.6cqh,30px);height:min(7cqw,4.6cqh,30px);filter:grayscale(1) opacity(.4)}#pr img.on{filter:none}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const NUM = ['Μηδέν!', 'Ένα!', 'Δύο!', 'Τρία!', 'Τέσσερα!', 'Πέντε!', 'Έξι!', 'Εφτά!', 'Οχτώ!', 'Εννιά!', 'Δέκα!', 'Έντεκα!', 'Δώδεκα!', 'Δεκατρία!', 'Δεκατέσσερα!', 'Δεκαπέντε!', 'Δεκαέξι!', 'Δεκαεφτά!', 'Δεκαοχτώ!', 'Δεκαεννιά!', 'Είκοσι!'];
+/* + together, - got off, ? how many are missing; then the biggest number */
+const LV = [['+', 5], ['+', 7], ['-', 5], ['+', 10], ['-', 8], ['?', 8], ['-', 10], ['?', 10], ['+', 15], ['+', 20]], PETS = ['cat-face', 'dog-face', 'rabbit-face', 'bear', 'panda', 'fox', 'koala', 'monkey-face', 'lion', 'pig-face'], SAY = { '+': 'Πόσα ζωάκια είναι μαζί;', '-': 'Κατέβηκαν μερικά. Πόσα έμειναν;', '?': 'Πόσα ζωάκια λείπουν;' };
+let kind, n = 0, miss = 0, ans, lock = true, lvl = 1, run = 0;
+const stage = K.game({ id: 'treno', title: 'Το Τρενάκι', hero: 'locomotive', scene: 'rail', levels: 10, ask: () => kind && K.say(SAY[kind]), play: l => { lvl = l; n = 0; miss = 0; for (const i of pr.children) i.className = ''; next(); } });
+const t = K.el('div', '', stage); t.id = 't'; K.el('div', '', t).id = 'rails'; const tr = K.el('div', '', t); tr.id = 'tr'; const b = K.el('div', '', stage); b.id = 'b'; const pr = K.el('div', '', b); pr.id = 'pr'; for (let i = 0; i < 5; i++) K.pic('star', '', pr); const eq = K.el('div', '', b); eq.id = 'eq'; const a = K.el('div', '', b); a.id = 'a';
+const wheel = (x, r = 13) => `<circle cx="${x}" cy="${84 - r}" r="${r}" fill="#3a3560"/><circle cx="${x}" cy="${84 - r}" r="${r * .6}" fill="#c9cfe6"/><circle cx="${x}" cy="${84 - r}" r="${r * .22}" fill="#3a3560"/>`;
+const LOCO = `<svg viewBox="0 0 100 82"><rect x="8" y="26" width="38" height="44" rx="5" fill="#e83e55"/><rect x="15" y="33" width="23" height="19" rx="4" fill="#bfeaff"/><path d="M2 18h50q3 0 3 5t-3 5H2q-3 0-3-5t3-5z" fill="#ffc933"/><rect x="42" y="38" width="48" height="32" rx="12" fill="#ff5d6c"/><rect x="42" y="42" width="44" height="7" rx="3.500" fill="#fff" opacity=".35"/><path d="M68 39l-3-19h18l-3 19z" fill="#3a3560"/><rect x="62" y="15" width="24" height="7" rx="3.500" fill="#ffc933"/><circle cx="90" cy="53" r="6" fill="#ffe27a"/><path d="M88 66h12l6 14H88z" fill="#ffc933"/><rect x="0" y="64" width="92" height="8" rx="4" fill="#3a3560"/>${wheel(20, 14)}${wheel(54, 10)}${wheel(78, 10)}</svg>`;
+const CAR = c => `<svg viewBox="0 0 100 82"><rect x="-6" y="62" width="14" height="5" rx="2" fill="#3a3560"/><path d="M4 38h92l-4 30q-1 4-5 4H13q-4 0-5-4z" fill="${c}"/><rect x="0" y="34" width="100" height="9" rx="4.500" fill="${c}"/><rect x="0" y="34" width="100" height="9" rx="4.500" fill="#fff" opacity=".4"/><path d="M14 50h72M15 59h70" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>${wheel(24)}${wheel(76)}</svg>`;
+let cars = 1;
+function lay() { const W = stage.clientWidth, H = stage.clientHeight; tr.style.setProperty('--w', Math.min(W * .95 / (cars + 1.1), H * .4) + 'px'); place(0); }
+const mid = () => (stage.clientWidth - tr.offsetWidth) / 2, place = (x, ms = 0) => { tr.style.transition = ms ? `transform ${ms}ms cubic-bezier(${x ? '.5,0,.9,.6' : '.1,.5,.4,1'})` : 'none'; tr.style.transform = `translateX(${mid() + x * stage.clientWidth * 1.15}px)`; };
+K.resize(lay);
+function wagon(num, color, hide) { const c = K.el('div', 'car', tr, CAR(color)), i = K.el('div', 'in', c); const same = K.pick(PETS); i.style.setProperty('--a', `calc(var(--w)*${num > 8 ? .165 : num > 6 ? .2 : num > 4 ? .27 : num === 4 ? .3 : num === 3 ? .275 : .4})`); for (let k = 0; k < num; k++) K.pic(same, '', i); if (hide) { i.hidden = true; c.q = K.el('div', 'q', c, '?'); } c.i = i; return c; }
+async function next() {
+  const me = ++run; let max; [kind, max] = LV[lvl - 1]; let x, y; tr.innerHTML = ''; const col = K.shuffle(['#3b8bf5', '#3fc35f', '#ff9130', '#a65cf0']);
+  const total = Math.max(2, Math.ceil(max * .45)) + K.rnd(max - Math.max(2, Math.ceil(max * .45)) + 1); x = Math.max(1, total - 10) + K.rnd(Math.min(10, total - 1) - Math.max(1, total - 10) + 1); y = total - x;
+  let w1, w2; if (kind === '-') { w1 = wagon(total, col[0]); cars = 1; ans = x; eq.innerHTML = `${total} − ${y} = <b>?</b>`; } else { w1 = wagon(x, col[0]); w2 = wagon(y, col[1], kind === '?'); cars = 2; ans = kind === '+' ? total : y; eq.innerHTML = kind === '+' ? `${x} + ${y} = <b>?</b>` : `${x} + <b>?</b> = ${total}`; }
+  K.el('div', 'car', tr, LOCO); lay(); place(-1); void tr.offsetWidth; place(0, 1100); K.sfx.whoosh(); const o = new Set([ans]); while (o.size < 4) { const v = ans + K.rnd(7) - 3; if (v >= 0 && v <= 20) o.add(v); }
+  a.innerHTML = ''; [...o].sort((p, q) => p - q).forEach(v => { const k = K.btn('big blue', a, v, String(v), () => tap(k, v, w2, me)); }); lock = true; await K.wait(1100); if (me !== run) return;
+  if (kind === '-') { await K.wait(700); if (me !== run) return; [...w1.i.children].slice(-y).forEach((p, i) => setTimeout(() => { p.classList.add('off'); K.sfx.pop(); }, i * 180)); } lock = false; K.say(SAY[kind]);
+}
+async function tap(k, v, w2, me) {
+  if (lock) return; if (v !== ans) { miss++; K.sfx.no(); K.shake(k); k.style.opacity = .4; K.say(NUM[v], 'Για μέτρα ξανά!'); return; }
+  lock = true; K.sfx.good(); K.burstAt(k); eq.querySelector('b').textContent = ans; if (w2 && w2.q) { w2.q.remove(); w2.i.hidden = false; } pr.children[n].className = 'on'; await K.say(NUM[v], 'Μπράβο!'); await K.wait(150); if (me !== run) return; K.sfx.choo(); place(1, 1900); await K.wait(1750); if (me !== run) return;
+  if (++n < 5) next(); else K.win(miss < 2 ? 3 : miss < 5 ? 2 : 1);
+}
+</script>
+<script src="../voice/treno.js" defer></script>
+</body>
+</html>

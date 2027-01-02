@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ποιος το λέει; – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#who{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:3cqmin;padding:88px 3cqw 3cqh}
+#who button{width:var(--z);height:var(--z);border-radius:30%;background:radial-gradient(circle at 50% 30%,#fff,#fffdf6 60%,#ffeec4);box-shadow:0 8px 0 #d9b978,0 16px 22px #2b235033;animation:pop .4s backwards;display:grid;place-items:center}
+#who img{width:82%;height:82%}#who button.done{background:radial-gradient(circle at 50% 30%,#fff,#c9f7cf);box-shadow:0 8px 0 #52b765,0 16px 22px #2b235033}
+#ear{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:3;animation:none}
+#dots{display:flex;gap:5px}#dots img{width:22px;height:22px;filter:grayscale(1) opacity(.35)}#dots img.on{filter:none}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const A = [['dog-face', 'Ο σκύλος', 'Γαβ, γαβ!'], ['cat-face', 'Η γάτα', 'Νιάου, νιάου!'], ['cow-face', 'Η αγελάδα', 'Μουου!'], ['ewe', 'Το πρόβατο', 'Μπεε, μπεε!'], ['rooster', 'Ο κόκορας', 'Κικιρίκου!'], ['duck', 'Η πάπια', 'Πα, πα, πα!'], ['frog', 'Ο βάτραχος', 'Κουάξ, κουάξ!'], ['owl', 'Η κουκουβάγια', 'Κουκουβάου!'], ['mouse-face', 'Το ποντίκι', 'Τσι, τσι, τσι!'], ['front-facing-baby-chick', 'Το κοτοπουλάκι', 'Τσίου, τσίου!'], ['wolf', 'Ο λύκος', 'Αουου!'], ['pig-face', 'Το γουρουνάκι', 'Γρου, γρου!']];
+const Q = a => 'Ποιο ζώο κάνει ' + a[2].replace('!', '') + ';';
+let who, set = [], round = 0, miss = 0, lock = true, left = [];
+const stage = K.game({ id: 'zoa', title: 'Ποιος το λέει;', hero: 'cow-face', scene: 'meadow', ask: () => who && K.say(Q(who)), play });
+const ear = K.btn('big blue', stage, '', 'Άκου ξανά', () => who && K.say(Q(who))); ear.id = 'ear'; K.pic('speaker-high-volume', '', ear).style.cssText = 'width:42px;height:42px'; const dots = K.el('div', '', ear); dots.id = 'dots'; for (let i = 0; i < 6; i++) K.pic('star', '', dots);
+const box = K.el('div', '', stage); box.id = 'who';
+function size() { const n = set.length || 3, w = stage.clientWidth * .94, h = stage.clientHeight - 100; let b = 0; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), g = Math.min(stage.clientWidth, stage.clientHeight) * .03; b = Math.max(b, Math.min((w - g * (c - 1)) / c, (h - g * (r - 1)) / r - 10)); } box.style.setProperty('--z', Math.min(b, 340) * .96 + 'px'); }
+K.resize(size);
+function play(n) { round = 0; miss = 0; left = K.shuffle(A); for (const d of dots.children) d.className = ''; next(n); }
+function next(n) {
+  who = left.pop(); const many = Math.min(4, 2 + (round > 1) + (round > 3 || n > 2)); set = K.shuffle([who, ...K.shuffle(A.filter(a => a !== who)).slice(0, many - 1)]); box.innerHTML = ''; size(); lock = false;
+  set.forEach((a, i) => { const b = K.btn('', box, '', a[1], async () => {
+    if (lock) return;
+    if (a !== who) { miss++; K.sfx.no(); K.shake(b); const ok = await K.say(a[1] + '! ' + a[2]); if (ok && !lock) K.say(Q(who)); return; }
+    lock = true; b.classList.add('done'); K.jump(b.firstChild); K.sfx.good(); K.burstAt(b); dots.children[round].className = 'on'; await K.say(a[1] + '! ' + a[2]); await K.wait(250);
+    if (++round === 6) K.win(miss < 2 ? 3 : miss < 5 ? 2 : 1, { key: 1 }); else next(n);
+  }); b.style.animationDelay = i * .1 + 's'; K.pic(a[0], '', b); });
+  K.say(Q(who));
+}
+</script>
+<script src="../voice/zoa.js" defer></script>
+</body>
+</html>

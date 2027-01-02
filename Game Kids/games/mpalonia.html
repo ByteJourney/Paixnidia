@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Μπαλόνια – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+.ball{position:absolute;left:0;top:0;width:var(--z);height:calc(var(--z)*1.5);will-change:transform;touch-action:none;cursor:pointer;padding:0}
+.ball svg{width:100%;height:100%;overflow:visible;pointer-events:none}.ball img{position:absolute;left:29%;top:17%;width:42%;height:28%}
+#count{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px;background:#fffdf6e8;border-radius:30px;padding:7px 14px;box-shadow:0 5px 0 #d9cfae;z-index:3}
+#count i{width:min(6.6cqw,34px);height:min(6.6cqw,34px);border-radius:50%;background:#2b235018;transition:.25s}#count i.on{transform:scale(1.05);box-shadow:inset -3px -4px 0 #0002,inset 4px 4px 0 #fff8}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const C = { kokkino: ['#ff4b5c', 'κόκκινα', 'κόκκινο'], ble: ['#3b8bf5', 'μπλε', 'μπλε'], kitrino: ['#ffcf26', 'κίτρινα', 'κίτρινο'], prasino: ['#3fc35f', 'πράσινα', 'πράσινο'], mov: ['#a65cf0', 'μοβ', 'μοβ'], portokali: ['#ff9130', 'πορτοκαλί', 'πορτοκαλί'] };
+const keys = Object.keys(C), PET = ['cat-face', 'dog-face', 'rabbit-face', 'bear', 'panda', 'frog', 'fox', 'koala'], NEED = 8;
+let want = null, got = 0, balls = [], on = false, raf = 0, last, ask, spawn = 0, W = 300, H = 300, busy = false;
+const stage = K.game({ id: 'mpalonia', title: 'Μπαλόνια', hero: 'balloon', scene: 'sky', ask: () => K.say(ask), play });
+const count = K.el('div', '', stage); count.id = 'count'; for (let i = 0; i < NEED; i++) K.el('i', '', count);
+K.resize(() => { W = stage.clientWidth; H = stage.clientHeight; });
+const art = (c, id) => `<svg viewBox="0 0 100 150"><defs><radialGradient id="${id}" cx=".35" cy=".28" r=".8"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".22" stop-color="${c}" stop-opacity=".9"/><stop offset=".75" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></radialGradient></defs><path d="M50 108q-12 12 0 22t0 20" fill="none" stroke="#fff" stroke-width="2.500"/><path d="M50 2c29 0 46 21 46 47 0 29-25 51-46 54C29 100 4 78 4 49 4 23 21 2 50 2z" fill="url(#${id})"/><path d="M85 66c-6 17-20 29-34 33 11 0 33-14 34-33z" fill="#000" opacity=".13"/><ellipse cx="29" cy="29" rx="9" ry="15" transform="rotate(32 29 29)" fill="#fff" opacity=".75"/><path d="M43 109l7-8 7 8z" fill="${c}"/></svg>`;
+let uid = 0;
+function add() {
+  const need = want && !balls.some(b => b.k === want && b.y > H * .25), k = want && (need || Math.random() < .42) ? want : K.pick(keys), z = Math.max(84, Math.min(W * .26, H * .25, 150)), e = K.el('button', 'ball', stage, art(C[k][0], 'b' + ++uid));
+  e.type = 'button'; e.setAttribute('aria-label', 'Μπαλόνι ' + C[k][2]); e.style.setProperty('--z', z + 'px'); if (Math.random() < .35) K.pic(K.pick(PET), '', e);
+  const b = { e, k, z, x: K.rnd(Math.max(1, W - z)), y: H + 20, v: 52 + Math.random() * 34 + H * .035, a: Math.random() * 6, s: 8 + Math.random() * 14 }; balls.push(b);
+  e.onpointerdown = p => { p.preventDefault(); hit(b); }; e.onkeydown = p => { if (p.key === 'Enter' || p.key === ' ') hit(b); }; place(b);
+}
+const place = b => { b.e.style.transform = `translate3d(${b.x + Math.sin(b.a) * b.s}px,${b.y}px,0) rotate(${Math.sin(b.a) * 4}deg)`; };
+function hit(b) {
+  if (!on || b.dead) return;
+  if (want && b.k !== want) { K.sfx.no(); b.a += 1.5; b.y += 12; if (!busy) { busy = true; K.say('Αυτό είναι ' + C[b.k][2] + '.', ask).then(() => busy = false); } return; }
+  b.dead = true; K.sfx.pop(); K.burstAt(b.e, [C[b.k][0], '#fff'], 22); b.e.remove(); balls = balls.filter(x => x !== b);
+  const d = count.children[got++]; d.className = 'on'; d.style.background = C[b.k][0];
+  if (got === NEED) { on = false; for (const x of balls) { K.burstAt(x.e, C[x.k][0], 8); x.e.remove(); } balls = []; K.win(3, { key: want || 'ola' }); }
+}
+function loop(t) {
+  if (!on) return; const dt = Math.min(.05, (t - last) / 1000); last = t; spawn -= dt; if (spawn < 0 && balls.length < 9) { add(); spawn = .75; }
+  for (const b of balls) { b.y -= b.v * dt; b.a += dt * 1.6; if (b.y < -b.z * 1.5) { b.e.remove(); b.dead = true; } else place(b); }
+  balls = balls.filter(b => !b.dead); raf = requestAnimationFrame(loop);
+}
+function play(n) {
+  cancelAnimationFrame(raf); balls.forEach(b => b.e.remove()); balls = []; got = 0; busy = false; for (const i of count.children) { i.className = ''; i.style.background = ''; }
+  want = n === 1 ? null : keys[(n - 2) % 6]; ask = want ? 'Σκάσε τα ' + C[want][1] + ' μπαλόνια!' : 'Σκάσε όλα τα μπαλόνια!'; for (const i of count.children) i.style.background = want ? C[want][0] + '44' : '';
+  on = true; spawn = 0; last = performance.now(); raf = requestAnimationFrame(loop); K.say(ask);
+}
+</script>
+<script src="../voice/mpalonia.js" defer></script>
+</body>
+</html>

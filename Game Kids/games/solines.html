@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Σωλήνες – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#p{position:absolute;display:grid;border-radius:22px;padding:8px;background:linear-gradient(#8b5a34,#74482a);box-shadow:inset 0 0 0 5px #ffffff26,0 8px 0 #50301a,0 18px 28px #2b235055}
+#p button{position:relative;border-radius:14%;background:#a87448;box-shadow:inset 0 0 0 1.500px #8b5a34,inset 0 3px 0 #ffffff22}
+#p svg{position:absolute;inset:0;width:100%;height:100%;transition:transform .2s cubic-bezier(.3,1.5,.6,1);overflow:visible}
+.wt{stroke:#9fb0c4;transition:stroke .25s}.wet .wt{stroke:#38b6ff}.hl{stroke:#fff;stroke-opacity:.55}
+#p img{position:absolute;inset:16%;width:68%;height:68%;filter:drop-shadow(0 3px 2px #0004);transition:transform .3s}#p .wet img{transform:scale(1.22)}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const SZ = [[3, 3], [3, 4], [4, 4], [4, 4], [4, 5], [4, 5], [5, 5], [5, 5], [5, 6], [5, 6], [5, 7], [6, 6], [6, 7], [6, 7], [6, 8]], FL = ['tulip', 'sunflower', 'hibiscus', 'blossom', 'rose', 'cherry-blossom'];
+let C = 3, Rw = 3, T = [], srcI = 0, lock = true, moves = 0, best = 1, run = 0; const stage = K.game({ id: 'solines', title: 'Σωλήνες', hero: 'sunflower', scene: 'garden', levels: 15, ask: () => K.say('Γύρισε τους σωλήνες, για να φτάσει το νερό σε όλα τα λουλούδια!'), text: 'Πάτα έναν σωλήνα για να γυρίσει.', play });
+const p = K.el('div', '', stage); p.id = 'p'; function lay() { const W = stage.clientWidth - 24, H = stage.clientHeight - 24, a = W > H && Rw > C, c = a ? Rw : C, r = a ? C : Rw, z = Math.min((W - 16) / c, (H - 16) / r, 150); p.style.gridTemplateColumns = `repeat(${c},${z}px)`; p.style.gridAutoRows = z + 'px'; p.style.left = (stage.clientWidth - z * c - 16) / 2 + 'px'; p.style.top = (stage.clientHeight - z * r - 24) / 2 + 'px'; } K.resize(() => { if (T.length && !lock && (stage.clientWidth > stage.clientHeight) !== T.land && Rw !== C) return play(+K.store.get('at.solines', 1)); lay(); });
+const D = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]], rot = (m, k) => { for (k = ((k % 4) + 4) % 4; k--;) m = (m << 1 | m >> 3) & 15; return m; };
+function seeded(s) { return n => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0; return ((s ^ s >>> 13) >>> 0) % n; }; }
+function play(l) {
+  ++run;[C, Rw] = SZ[l - 1]; const land = stage.clientWidth > stage.clientHeight; let c = C, r = Rw; if (land && r > c) [c, r] = [r, c]; const R = seeded(l * 7919), N = c * r, m = Array(N).fill(0), seen = new Set(), st = [R(N)]; seen.add(st[0]);
+  while (st.length) { const k = R(4) ? st.length - 1 : R(st.length), i = st[k], x = i % c, y = i / c | 0, o = D.filter(([a, b]) => x + a >= 0 && x + a < c && y + b >= 0 && y + b < r && !seen.has(i + a + b * c)); if (!o.length || (m[i] && [7, 11, 13, 14].includes(m[i]))) { st.splice(k, 1); continue; } const [a, b, u, v] = o[R(o.length)], j = i + a + b * c; m[i] |= u; m[j] |= v; seen.add(j); st.push(j); }
+  const miss = m.map((_, i) => i).filter(i => !m[i]); for (const i of miss) { const x = i % c, y = i / c | 0; for (const [a, b, u, v] of D) { const j = i + a + b * c; if (x + a >= 0 && x + a < c && y + b >= 0 && y + b < r && m[j]) { m[i] |= u; m[j] |= v; break; } } }
+  const inner = m.map((v, i) => i).filter(i => ![1, 2, 4, 8].includes(m[i])); srcI = inner.sort((a, b) => Math.hypot(a % c - (c - 1) / 2, (a / c | 0) - (r - 1) / 2) - Math.hypot(b % c - (c - 1) / 2, (b / c | 0) - (r - 1) / 2))[0];
+  p.innerHTML = ''; best = 0; moves = 0; T = m.map((v, i) => { const t = { m: v, k: v === 15 ? 0 : R(4), leaf: [1, 2, 4, 8].includes(v) }; if (i && !best && v !== 15 && !t.k) t.k = 1; let k = t.k, need = 0; while (rot(v, k + need) !== v) need++; best += need; const s = '';
+    const arm = [[1, 50, 0], [2, 100, 50], [4, 50, 100], [8, 0, 50]].filter(a => v & a[0]).map(a => `M50 50L${a[1]} ${a[2]}`).join(''); t.e = K.btn('', p, `<svg viewBox="0 0 100 100" fill="none" stroke-linecap="butt" stroke-linejoin="round"><path d="${arm}" stroke="#3b2a4a" stroke-width="37"/><circle cx="50" cy="50" r="18.500" fill="#3b2a4a"/><path class="wt" d="${arm}" stroke-width="27"/><circle class="wt" cx="50" cy="50" r="7" stroke-width="13"/><path class="hl" d="${arm}" stroke-width="6"/></svg>`, 'Σωλήνας', () => turn(i)); t.s = t.e.firstChild; if (i === srcI) K.pic('droplet', '', t.e); else if (t.leaf) { t.f = K.pic('seedling', '', t.e); t.fl = FL[i % 6]; } t.s.style.transform = `rotate(${t.k * 90}deg)`; return t; }); T.c = c; T.r = r; T.land = land; lock = false; lay(); flow(1); K.say('Γύρισε τους σωλήνες, για να φτάσει το νερό σε όλα τα λουλούδια!');
+}
+function flow(quiet) { const c = T.c, q = [srcI], on = new Set(q); for (const i of q) { const m = rot(T[i].m, T[i].k), x = i % c, y = i / c | 0; for (const [a, b, u, v] of D) { const j = i + a + b * c; if (m & u && x + a >= 0 && x + a < c && y + b >= 0 && y + b < T.r && !on.has(j) && rot(T[j].m, T[j].k) & v) { on.add(j); q.push(j); } } } let bloom = 0; T.forEach((t, i) => { const w = on.has(i); if (w === t.w) return; t.w = w; t.e.classList.toggle('wet', w); if (t.f) { t.f.src = K.src(w ? t.fl : 'seedling'); if (w) { bloom++; if (!quiet) K.burstAt(t.e, ['#ff7fc0', '#ffc933', '#fff'], 9); } } }); if (bloom && !quiet) K.sfx.star(bloom); return on.size === T.length; }
+function turn(i) { if (lock) return; const t = T[i]; t.k++; moves++; t.s.style.transform = `rotate(${t.k * 90}deg)`; K.sfx.slide(); if (flow()) { lock = true; const me = run; K.sfx.water(); setTimeout(() => me === run && K.win(moves <= best * 1.5 + 2 ? 3 : moves <= best * 2.6 + 4 ? 2 : 1), 900); } }
+</script>
+<script src="../voice/solines.js" defer></script>
+</body>
+</html>

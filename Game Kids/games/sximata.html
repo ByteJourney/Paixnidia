@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Σχήματα – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#board{position:absolute;background:linear-gradient(#f0b676,#dd9650);border-radius:36px;box-shadow:inset 0 0 0 8px #ffffff40,0 10px 0 #b06f33,0 20px 30px #2b235044}
+.hole,.pc{position:absolute;width:var(--z);height:var(--z);left:0;top:0}.hole svg,.pc svg{width:100%;height:100%;overflow:visible;pointer-events:none}
+.pc{cursor:grab;touch-action:none;z-index:4;filter:drop-shadow(0 7px 5px #2b235055)}.pc.back{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}.pc.in{filter:none;z-index:2;cursor:default}.pc.up{z-index:9}
+.pc .in2{width:100%;height:100%;animation:pop .4s backwards}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>const F = { kyklos: ['Ο κύκλος!', '#ff5d6c', '<circle cx="50" cy="50" r="44"/>', 50], tetragono: ['Το τετράγωνο!', '#3b94f5', '<rect x="9" y="9" width="82" height="82" rx="9"/>', 50], trigono: ['Το τρίγωνο!', '#42c765', '<path d="M50 10 94 88H6z" stroke-linejoin="round"/>', 62], asteri: ['Το αστέρι!', '#ffc61f', '<path d="M50 5l13.500 29 31.500 4-23 22 6 32L50 76 22 92l6-32L5 38l31.500-4z" stroke-linejoin="round"/>', 50], kardia: ['Η καρδιά!', '#ff6fae', '<path d="M50 90C10 62 5 44 7 32 11 9 40 6 50 27 60 6 89 9 93 32c2 12-3 30-43 58z"/>', 42], feggari: ['Το φεγγάρι!', '#8d6bf2', '<path d="M66 7A44 44 0 1 0 93 66 35 35 0 0 1 66 7z" stroke-linejoin="round"/>', 52, 36], rombos: ['Ο ρόμβος!', '#1fc4c0', '<path d="M50 4 86 50 50 96 14 50z" stroke-linejoin="round"/>', 50], orthogonio: ['Το ορθογώνιο!', '#ff9235', '<rect x="3" y="26" width="94" height="48" rx="8"/>', 50] };
+const keys = Object.keys(F); let P = [], left = 0, miss = 0, z = 90, bag = [];
+const stage = K.game({ id: 'sximata', title: 'Σχήματα', hero: 'puzzle-piece', scene: 'room', ask: () => K.say('Βάλε κάθε σχήμα στη θέση του!'), play });
+const board = K.el('div', '', stage); board.id = 'board';
+const face = (x, y) => `<g stroke="none"><circle cx="${x - 11}" cy="${y - 3}" r="5" fill="#2b2350"/><circle cx="${x + 11}" cy="${y - 3}" r="5" fill="#2b2350"/><circle cx="${x - 9.500}" cy="${y - 5}" r="1.800" fill="#fff"/><circle cx="${x + 12.500}" cy="${y - 5}" r="1.800" fill="#fff"/><path d="M${x - 8} ${y + 6}q8 9 16 0" fill="none" stroke="#2b2350" stroke-width="3.500" stroke-linecap="round"/><circle cx="${x - 19}" cy="${y + 5}" r="4" fill="#fff" opacity=".35"/><circle cx="${x + 19}" cy="${y + 5}" r="4" fill="#fff" opacity=".35"/></g>`;
+const hole = k => `<svg viewBox="0 0 100 100"><g fill="#8a4f20" stroke="#8a4f20" stroke-width="5">${F[k][2]}</g><g transform="translate(0 4)" fill="#b57138" stroke="none">${F[k][2]}</g></svg>`;
+const piece = k => `<svg viewBox="0 0 100 100"><defs><linearGradient id="g${k}" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs><g fill="${F[k][1]}" stroke="${F[k][1]}" stroke-width="3">${F[k][2]}</g><g fill="url(#g${k})" stroke="#fff" stroke-opacity=".5" stroke-width="2.500">${F[k][2]}</g>${face(F[k][4] || 50, F[k][3])}</svg>`;
+const put = (p, x, y, s = 1) => { p.x = x; p.y = y; p.e.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`; };
+/* holes on the board, pieces in the free strip (below, or beside on a wide low screen) */
+function lay() {
+  const W = stage.clientWidth, H = stage.clientHeight, n = P.length; if (!n) return; const wide = W > H * 1.45, bw = wide ? W * .56 : W * .94, bh = wide ? H * .9 : H * .56, sw = wide ? W * .4 : W, sh = wide ? H * .96 : H * .42;
+  const fit = (w, h) => { let b = [0, 1]; for (let c = 1; c <= n; c++) { const s = Math.min(w / c, h / Math.ceil(n / c)) * .82; if (s > b[0]) b = [s, c]; } return b; };
+  const a = fit(bw * .96, bh * .94), t = fit(sw * .98, sh); z = Math.min(a[0], t[0], 190); stage.style.setProperty('--z', z + 'px');
+  const bx = wide ? W * .015 : W * .03, by = wide ? H * .04 : H * .01; Object.assign(board.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' });
+  const grid = (i, c, x, y, w, h) => { const r = Math.ceil(n / c), row = i / c | 0, inrow = row === r - 1 ? n - c * (r - 1) : c; return [x + w * ((i % c) + .5) / inrow - z / 2, y + h * (row + .5) / r - z / 2]; };
+  P.forEach((p, i) => { [p.hx, p.hy] = grid(i, a[1], bx, by, bw, bh); p.h.style.transform = `translate(${p.hx}px,${p.hy}px)`; [p.sx, p.sy] = grid(p.o, t[1], wide ? W * .59 : 0, wide ? H * .02 : H * .57, sw, sh); p.in ? put(p, p.hx, p.hy) : put(p, p.sx, p.sy); });
+}
+K.resize(lay);
+function play(n) {
+  P.forEach(p => { p.h.remove(); p.e.remove(); }); miss = 0; const m = Math.min(6, 3 + ((n - 1) / 2 | 0)); if (bag.length < m) bag = K.shuffle(keys); const ks = bag.splice(0, m), o = K.shuffle(ks.map((_, i) => i)); left = m;
+  P = ks.map((k, i) => { const p = { k, o: o[i], h: K.el('div', 'hole', stage, hole(k)), e: K.el('div', 'pc', stage, '<div class="in2">' + piece(k) + '</div>') }; p.e.firstChild.style.animationDelay = .1 * p.o + 's';
+    K.drag(p.e, { start() { if (p.in) return false; p.e.classList.remove('back'); p.e.classList.add('up'); p.bx = p.x; p.by = p.y; put(p, p.x, p.y, 1.12); K.sfx.tap(); }, move(dx, dy) { put(p, p.bx + dx, p.by + dy, 1.12); }, end() {
+      p.e.classList.add('back'); p.e.classList.remove('up'); const near = P.filter(q => !q.in).map(q => [Math.hypot(q.hx - p.x, q.hy - p.y), q]).sort((a, b) => a[0] - b[0])[0];
+      if (near[0] < z * .75 && near[1] === p) { p.in = true; p.e.classList.add('in'); put(p, p.hx, p.hy); K.sfx.snap(); K.burstAt(p.h, F[k][1], 14); const end = --left === 0; K.say(F[k][0]).then(() => { if (end) K.win(miss < 2 ? 3 : miss < 4 ? 2 : 1, { key: m }); }); }
+      else { if (near[0] < z * .75) { miss++; K.sfx.no(); } else K.sfx.slide(); put(p, p.sx, p.sy); } } }); return p; });
+  lay(); K.say('Βάλε κάθε σχήμα στη θέση του!');
+}
+</script>
+<script src="../voice/sximata.js" defer></script>
+</body>
+</html>

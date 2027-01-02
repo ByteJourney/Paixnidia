@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Το Ρομπότ – Game Kids</title>
+<meta name="description" content="Game Kids: παιχνίδια στα ελληνικά για παιδιά 3–5, 6–7 και 8+.">
+<meta name="theme-color" content="#56bdf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Kids">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="stylesheet" href="../common/kids.css">
+<style>
+#m{position:absolute;border-radius:22px;background:#2f2470;box-shadow:inset 0 0 0 4px #8f7bff66,0 8px 0 #1a1347,0 18px 28px #0006;display:grid;padding:8px}
+.t{width:var(--z);height:var(--z);padding:3px;position:relative}.t i{position:absolute;inset:2.500px;border-radius:16%;background:linear-gradient(#6a58cf,#5544b4);box-shadow:inset 0 3px 0 #ffffff30}.t:nth-child(odd) i{filter:brightness(1.1)}.t.r i{background:#241b58;box-shadow:none}
+.t img{position:absolute;inset:12%;width:76%;height:76%}.t img.got{transition:.35s;transform:translateY(-80%) scale(.3);opacity:0}
+#bot{position:absolute;left:8px;top:8px;width:var(--z);height:var(--z);transition:transform .32s ease-in-out;z-index:3}#bot .d{position:absolute;inset:0;transition:transform .28s}#bot .d::before{content:'';position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle,#fff6,#4cf2ff44);box-shadow:0 0 0 3px #6df0ff}#bot .d::after{content:'';position:absolute;left:50%;top:-9%;margin-left:-13%;border:calc(var(--z)*.13) solid #0000;border-bottom:calc(var(--z)*.2) solid #ffe14a;border-top:0}#bot img{position:absolute;inset:17%;width:66%;height:66%}
+#u{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#prog{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#1a1347aa;border-radius:20px;padding:9px;box-shadow:inset 0 3px 8px #0006;max-width:100%}
+#prog button{width:var(--s);height:var(--s);border-radius:26%;background:#ffffff14;box-shadow:inset 0 0 0 2px #ffffff22;position:relative;display:grid;place-items:center}
+#prog .F,#keys .F{background:linear-gradient(#5fdc7b,#2fb655)}#prog .L,#keys .L{background:linear-gradient(#ffb25c,#f07f1c)}#prog .R,#keys .R{background:linear-gradient(#ff8fb5,#f2557f)}
+#prog button.now{outline:4px solid #ffe14a;transform:scale(1.14)}#prog svg,#keys svg{width:68%;height:68%}#prog b{position:absolute;right:-5px;bottom:-6px;background:#ffe14a;color:#2b2350;border-radius:12px;font-size:14px;padding:0 4px;line-height:1.3}
+#keys{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}#keys button{width:var(--k);height:var(--k);border-radius:26%;display:grid;place-items:center;color:#fff;font-size:calc(var(--k)*.42);box-shadow:inset 0 3px 0 #fff5,0 6px 0 #0005}#keys button:active{transform:translateY(5px)}#keys .x{background:linear-gradient(#ffe14a,#f5b800);color:#2b2350}#keys .d{background:linear-gradient(#a9b2d6,#7d88b5)}#keys .go{width:calc(var(--k)*1.7);background:linear-gradient(#6cb8ff,#3486ee)}
+</style>
+</head>
+<body>
+<script src="../common/pics.js"></script>
+<script src="../common/kids.js"></script>
+<script>/* . floor  # rock  * star  ^ > v < the robot */
+const MAPS = ['>..*', '>.*|##.|##*', '..*|.#.|^#*', '>.*|..#|..*', '>...|##.#|*..#', '>...*|.###.|*...*', '>..*|###.|*...|.###|...*', '*...*|.#.#.|..^..|.#.#.|*...*', '#*..#|..#..|>.#.*|..#..|#*..#', '>...#|###.#|*...#|.####|....*', '*.#.*|..#..|.....|#.^.#|##*##', '*....*|.####.|.#*.#.|.#..#.|.##.#.|>..*.*'];
+const IC = { F: '<svg viewBox="0 0 24 24"><path d="M12 20V5M5.500 11 12 4.500l6.500 6.500" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>', L: '<svg viewBox="0 0 24 24"><path d="M19 19v-5a5 5 0 0 0-5-5H6M10.500 4 5.500 9l5 5" fill="none" stroke="#fff" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round"/></svg>', R: '<svg viewBox="0 0 24 24"><path d="M5 19v-5a5 5 0 0 1 5-5h8M13.500 4l5 5-5 5" fill="none" stroke="#fff" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], NAME = { F: 'Μπροστά', L: 'Στρίψε αριστερά', R: 'Στρίψε δεξιά' };
+let M, prog = [], slots = 6, min = 3, busy = false, lvl = 1, falls = 0, run = 0, z = 60;
+const stage = K.game({ id: 'rompot', title: 'Το Ρομπότ', hero: 'robot', scene: 'space', levels: 12, ask: () => K.say('Δώσε εντολές στο ρομπότ, για να μαζέψει όλα τα αστέρια!'), text: 'Βάλε τις εντολές στη σειρά και πάτα το μπλε κουμπί.', play });
+const m = K.el('div', '', stage); m.id = 'm'; const u = K.el('div', '', stage); u.id = 'u'; const pg = K.el('div', '', u); pg.id = 'prog'; const ks = K.el('div', '', u); ks.id = 'keys'; let bot;
+for (const c of 'FLR') K.btn(c, ks, IC[c], NAME[c], () => { if (busy) return; if (prog.length >= slots) { K.sfx.no(); K.shake(pg); return; } prog.push({ c, n: 1 }); K.sfx.beep({ F: 700, L: 560, R: 840 }[c]); show(); });
+const X = [2, 3].map(n => K.btn('x', ks, '×' + n, 'Η τελευταία εντολή ' + n + ' φορές', () => { if (busy || !prog.length) return; const l = prog[prog.length - 1]; l.n = l.n === n ? 1 : n; K.sfx.beep(950); show(); }));
+K.btn('d', ks, '<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.500l5 5M17 9.500l-5 5" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'Σβήσε', () => { if (!busy) { prog.pop(); K.sfx.slide(); show(); } }); const go = K.btn('go', ks, K.IC.play, 'Ξεκίνα', start);
+function parse(s) { const g = s.split('|'), o = { g, w: g[0].length, h: g.length, stars: [] }; g.forEach((r, y) => [...r].forEach((c, x) => { if (c === '*') o.stars.push(x + y * 10); if ('^>v<'.includes(c)) o.s = [x, y, '^>v<'.indexOf(c)]; })); return o; }
+const free = (o, x, y) => x >= 0 && y >= 0 && x < o.w && y < o.h && o.g[y][x] !== '#';
+/* the shortest program, found by trying everything in order */
+function solve(o, rep) { const all = (1 << o.stars.length) - 1, k = (a) => a.join(), q = [[...o.s, 0, 0]], seen = new Set([k([...o.s, 0])]); for (const [x, y, d, got, n] of q) { if (got === all) return n; const add = a => { const s = k(a); if (!seen.has(s)) { seen.add(s); q.push([...a, n + 1]); } }; for (const t of [1, 3]) add([x, y, (d + t) % 4, got]); if (rep) add([x, y, (d + 2) % 4, got]); let X = x, Y = y, G = got; for (let i = 0; i < (rep ? 3 : 1); i++) { X += DX[d]; Y += DY[d]; if (!free(o, X, Y)) break; const s = o.stars.indexOf(X + Y * 10); if (s >= 0) G |= 1 << s; add([X, Y, d, G]); } } return 99; }
+function lay() {
+  const W = stage.clientWidth, H = stage.clientHeight, wide = W > H * 1.15; if (!M) return; const mw = wide ? W * .54 : W * .95, mh = wide ? H * .95 : H * .56; z = Math.min((mw - 16) / M.w, (mh - 20) / M.h, 118); stage.style.setProperty('--z', z + 'px'); const bw = z * M.w + 16, bh = z * M.h + 16;
+  m.style.cssText = `width:${bw}px;height:${bh}px;grid-template-columns:repeat(${M.w},var(--z));left:${wide ? (W * .56 - bw) / 2 : (W - bw) / 2}px;top:${wide ? (H - bh) / 2 - 4 : Math.max(2, (mh - bh) / 2)}px`; const uw = wide ? W * .42 : W * .97, uh = wide ? H * .97 : H * .42;
+  u.style.cssText = wide ? `right:1%;top:0;width:${uw}px;height:${uh}px` : `left:1.5%;bottom:4px;width:${uw}px;height:${uh}px`; const k = Math.min((uw - 60) / 7.9, uh * .3, 76) < 44 ? Math.min((uw - 40) / 4.2, uh * .24, 66) : Math.min((uw - 60) / 7.9, 76); u.style.setProperty('--k', k + 'px'); const cols = slots < 9 ? slots : Math.ceil(slots / 2); u.style.setProperty('--s', Math.min((uw - 22 - cols * 6) / cols, 60) + 'px'); pg.style.width = `calc(var(--s)*${cols} + ${18 + cols * 6}px)`; put(0);
+}
+K.resize(lay); let pos = [0, 0, 0], turnDeg = 0; function put(ms = 320) { if (!bot) return; bot.style.transitionDuration = ms + 'ms'; bot.style.transform = `translate(${pos[0] * z}px,${pos[1] * z}px)`; bot.firstChild.style.transform = `rotate(${turnDeg}deg)`; }
+function home() { pos = [...M.s]; turnDeg = pos[2] * 90; m.querySelectorAll('.got').forEach(e => e.classList.remove('got')); put(0); }
+function show(now = -1) { pg.innerHTML = ''; for (let i = 0; i < slots; i++) { const p = prog[i], b = K.btn((p ? p.c : '') + (i === now ? ' now' : ''), pg, p ? IC[p.c] + (p.n > 1 ? `<b>×${p.n}</b>` : '') : '', p ? NAME[p.c] + ', πάτα για σβήσιμο' : 'Κενή θέση', () => { if (!busy && p) { prog.splice(i, 1); K.sfx.slide(); show(); } }); } }
+function play(l) {
+  ++run; lvl = l; M = parse(MAPS[l - 1]); const rep = l > 4; X.forEach(b => b.hidden = !rep); min = solve(M, rep); slots = Math.max(6, min + 3); prog = []; falls = 0; busy = false; go.style.opacity = 1;
+  m.innerHTML = ''; M.g.forEach((r, y) => [...r].forEach((c, x) => { const t = K.el('div', 't' + (c === '#' ? ' r' : ''), m, '<i></i>'); if (c === '#') K.pic('rock', '', t); if (c === '*') K.pic('star', '', t).id = 's' + (x + y * 10); })); bot = K.el('div', '', m, '<div class="d"></div>'); bot.id = 'bot'; K.pic('robot', '', bot); show(); lay(); home(); K.say('Δώσε εντολές στο ρομπότ, για να μαζέψει όλα τα αστέρια!');
+}
+async function start() {
+  if (busy) return; if (!prog.length) { K.sfx.no(); K.shake(ks); return; } busy = true; go.style.opacity = .5; const me = run; home(); await K.wait(250); let left = new Set(M.stars), bad = false;
+  out: for (let i = 0; i < prog.length; i++) { show(i); for (let k = 0; k < prog[i].n; k++) { if (me !== run) return; const c = prog[i].c; if (c === 'F') { const x = pos[0] + DX[pos[2]], y = pos[1] + DY[pos[2]]; if (!free(M, x, y)) { bad = true; K.sfx.no(); const o = [...pos]; pos[0] += DX[pos[2]] * .22; pos[1] += DY[pos[2]] * .22; put(130); await K.wait(150); pos = o; put(130); await K.wait(300); break out; } pos[0] = x; pos[1] = y; K.sfx.beep(520); } else { const d = c === 'L' ? -1 : 1; pos[2] = (pos[2] + d + 4) % 4; turnDeg += d * 90; K.sfx.beep(c === 'L' ? 420 : 620); } put(); await K.wait(350); if (me !== run) return; const s = pos[0] + pos[1] * 10; if (left.delete(s)) { const e = document.getElementById('s' + s); K.sfx.star(left.size); K.burstAt(e, ['#ffe14a', '#fff'], 14); e.classList.add('got'); } if (!left.size) break out; } }
+  if (!left.size) { show(); await K.wait(300); if (me === run) { busy = false; go.style.opacity = 1; K.win(prog.length <= min ? 3 : prog.length <= min + 2 ? 2 : 1); } return; }
+  falls++; if (!bad) K.sfx.no(); await K.say('Ουπς! Για δες το ξανά.'); if (me !== run) return; home(); busy = false; go.style.opacity = 1; show();
+}
+</script>
+<script src="../voice/rompot.js" defer></script>
+</body>
+</html>
